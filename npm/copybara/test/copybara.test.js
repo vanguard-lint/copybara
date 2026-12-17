@@ -367,6 +367,7 @@ test("init: scaffolds decoupled workspace without touching target and passes van
       cwd: workspace,
       encoding: "utf8",
       shell: process.platform === "win32",
+      env: { ...process.env, VANGUARD_NO_UPDATE: "1" },
     });
     if (!vg.error) {
       assert.equal(vg.status, 0, `${vg.stdout}\n${vg.stderr}`);

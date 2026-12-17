@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copybara — Harness kiểm chứng khi viết lại hệ thống</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Vertical 4:5 Copybara explainer card. 100% grounded in Copybara's actual architecture & code. */
+:root{--bg:#292929;--card:#202020;--line:#555;--text:#fff;--mut:#9aa0a6;--red:#e74539;--cream:#fbe3d6;--gold:#ffd700;--green:#53aa33;--blue:#6cb6ff;
+--sans:Overpass,system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'Overpass Mono',ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans)}
+body{display:grid;place-items:center;padding:16px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{container-type:inline-size;width:min(calc(100vw - 32px),560px,calc((100vh - 32px)*.8));aspect-ratio:4/5;background:var(--card);border:1px solid var(--line);border-radius:2.4cqw;padding:4.2cqw 4.8cqw;display:grid;grid-template-rows:auto 1fr auto auto;gap:2.2cqw;position:relative;overflow:hidden;cursor:pointer}
+.bars{display:flex;gap:1cqw}
+.bars button{flex:1;height:4cqw;display:flex;align-items:center;padding:0}
+.bars button b{display:block;width:100%;height:.7cqw;background:#3c3c3c;border-radius:1cqw;overflow:hidden}
+.bars button i{display:block;height:100%;width:0;background:var(--red)}
+.view{position:relative;min-height:0}
+.sc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:1.8cqw}
+.cap{min-height:26cqw}
+.cap small{font:700 2.35cqw var(--mono);color:var(--red);letter-spacing:.08em}
+.cap h2{font:800 5.1cqw/1.15 var(--sans);margin:.5cqw 0 .7cqw;text-wrap:balance}
+.cap p{font-size:3cqw;line-height:1.42;color:var(--mut)}
+.foot{display:flex;justify-content:space-between;align-items:center;font:400 2.3cqw var(--mono);color:var(--mut);border-top:1px dashed var(--line);padding-top:1.8cqw;gap:1.6cqw}
+.foot .brand{display:flex;align-items:center;gap:1.4cqw;min-width:0}
+.foot .brand img{width:4cqw;height:auto;flex:none;display:block}
+.foot .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot button{font:700 2.4cqw var(--mono);padding:.55cqw 1.9cqw;border:1px solid var(--line);border-radius:1cqw;flex:none}
+.a{animation:rise .55s var(--d,0s) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(2.2cqw)}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .4s var(--d,0s) backwards}
+@keyframes pop{from{opacity:0;transform:scale(0)}}
+.hero{align-items:flex-start}
+.hero .logo{width:20cqw;height:auto;display:block;margin-bottom:1.2cqw;filter:drop-shadow(0 1.2cqw 2.4cqw rgba(231,69,57,.22))}
+.hero h1{font:700 15.5cqw/1 var(--mono);letter-spacing:-.04em}
+.hero h1 .c1{color:var(--cream)}
+.hero h1 .c2{color:var(--red)}
+.hero h1 u{text-decoration:none;color:var(--red);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero p{font-size:4.2cqw;line-height:1.38;max-width:25ch}
+.tags,.chips{display:flex;gap:1.6cqw;flex-wrap:wrap}
+.chip{font:700 2.45cqw var(--mono);padding:.9cqw 2cqw;border:1px solid var(--line);border-radius:99cqw}
+.chip.ok{border-color:var(--green);color:var(--green)}
+.chip.no{border-color:var(--red);color:var(--red)}
+.chip.gd{border-color:var(--gold);color:var(--gold)}
+.svgbox{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:1.8cqw;padding:2.2cqw;display:block}
+.svgbox svg{width:100%;height:auto;display:block}
+.doc{background:var(--bg);border:1px solid var(--line);border-radius:1.6cqw;padding:2.4cqw 2.8cqw;font:400 2.65cqw/1.85 var(--mono)}
+.doc .fn{color:var(--mut);font-size:2.2cqw;border-bottom:1px dashed var(--line);padding-bottom:1cqw;margin-bottom:.8cqw;display:flex;justify-content:space-between}
+.gold{color:var(--gold);background:rgba(255,215,0,.14);border-radius:.6cqw;padding:0 .8cqw}
+.hl{color:var(--red);font-weight:700}
+.jr{display:flex;justify-content:space-between;align-items:center;gap:2cqw;background:var(--bg);border:1px solid var(--line);border-radius:1.4cqw;padding:1.45cqw 2.4cqw;font-size:2.75cqw}
+.v{font:700 2.2cqw var(--mono);padding:.38cqw 1.5cqw;border-radius:.8cqw;border:1px solid var(--line);white-space:nowrap}
+.v.ok{background:var(--green);border-color:var(--green);color:#111}
+.v.no{background:var(--red);border-color:var(--red);color:#fff}
+.v.cli{color:var(--cream);border-color:var(--cream)}
+.v.hu{color:var(--gold);border-color:var(--gold)}
+.exit{display:flex;align-items:center;gap:3cqw;margin-top:.6cqw}
+.exit b{font:700 12cqw/1 var(--mono);color:var(--green)}
+.exit p{font-size:3.1cqw;line-height:1.35}
+.exit small{display:block;color:var(--mut);font:400 2.35cqw var(--mono);margin-top:.3cqw}
+</style>
+
+<main class="stage" id="stage" aria-label="Animation Copybara — Harness kiểm chứng khi viết lại hệ thống">
+  <div class="bars" id="bars"></div>
+  <div class="view" id="view"></div>
+  <div class="cap" id="cap"></div>
+  <div class="foot"><div class="brand"><img src="copybara.svg" alt="copybara"><span>copybara · file là harness · vanguard giữ sự thật</span></div><button type="button" id="btn" aria-label="Tạm dừng"></button></div>
+</main>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function d(n){return ' style="--d:'+n+'s"'}
+
+// Scene 2: 3 real pains when rewriting legacy -> new (original Copybara visual)
+function painsSvg(){
+ var s='<svg viewBox="0 0 420 264" xmlns="http://www.w3.org/2000/svg">';
+ // Top bar: Old vs New
+ s+='<rect class="a"'+d(.1)+' x="10" y="10" width="166" height="44" rx="10" fill="#202020" stroke="#777"/>';
+ s+='<text class="a"'+d(.1)+' x="93" y="36" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Hệ thống cũ (đang chạy)</text>';
+ s+='<text class="a"'+d(.2)+' x="210" y="37" text-anchor="middle" fill="#e74539" font-size="18" font-weight="700">→</text>';
+ s+='<rect class="a"'+d(.3)+' x="244" y="10" width="166" height="44" rx="10" fill="rgba(108,182,255,.12)" stroke="#6cb6ff"/>';
+ s+='<text class="a"'+d(.3)+' x="327" y="36" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Hệ thống mới (viết lại)</text>';
+ // 3 Pain cards connected downwards
+ var P=[
+  ['1','Mù điểm sai','Chỉ so kết quả cuối → không biết sai từ bước nào trong 5 bước'],
+  ['2','Ngập lỗi trùng & lộ dữ liệu','5.000 đơn lỗi chung 1 dòng code; log thô dễ lộ thông tin khách'],
+  ['3','Mất trí nhớ khi sửa','Hôm nay bảo "cố ý làm khác", tuần sau chạy lại vẫn báo lỗi']
+ ];
+ P.forEach(function(p,i){
+  var y=74+i*62;
+  s+='<rect class="a"'+d(.6+i*.55)+' x="10" y="'+y+'" width="400" height="52" rx="10" fill="#202020" stroke="#555"/>';
+  s+='<circle class="pop"'+d(.7+i*.55)+' cx="36" cy="'+(y+26)+'" r="13" fill="#e74539"/>';
+  s+='<text class="a"'+d(.7+i*.55)+' x="36" y="'+(y+31)+'" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" font-family="Overpass Mono,monospace">'+p[0]+'</text>';
+  s+='<text class="a"'+d(.65+i*.55)+' x="60" y="'+(y+22)+'" fill="#fbe3d6" font-size="13" font-weight="800">'+p[1]+'</text>';
+  s+='<text class="a"'+d(.65+i*.55)+' x="60" y="'+(y+40)+'" fill="#9aa0a6" font-size="10.8">'+p[2]+'</text>';
+ });
+ return s+'</svg>';
+}
+
+// Scene 3: Decoupled Harness (copybara init --target) — Copybara's own key design
+function decoupledSvg(){
+ var s='<svg viewBox="0 0 420 264" xmlns="http://www.w3.org/2000/svg">';
+ // Real repo (top, clean green border)
+ s+='<rect class="a"'+d(.15)+' x="12" y="10" width="396" height="82" rx="12" fill="rgba(83,170,51,.08)" stroke="#53aa33" stroke-width="1.8"/>';
+ s+='<text class="a"'+d(.2)+' x="28" y="34" fill="#53aa33" font-size="11" font-weight="700" font-family="Overpass Mono,monospace">REPO SẢN PHẨM THẬT · 0 FILE RÁC</text>';
+ s+='<text class="a"'+d(.25)+' x="28" y="56" fill="#fff" font-size="13" font-weight="700">Code mới + Bài test + Công tắc chuyển đổi</text>';
+ s+='<text class="a"'+d(.3)+' x="28" y="76" fill="#9aa0a6" font-size="11">Cắt chuyển trực tiếp trong repo thật, không cài thêm thư viện nào</text>';
+ // Connector arrow
+ s+='<line class="a"'+d(.7)+' x1="210" y1="142" x2="210" y2="98" stroke="#e74539" stroke-width="2" stroke-dasharray="4 3"/>';
+ s+='<polygon class="a"'+d(.7)+' points="204,102 210,92 216,102" fill="#e74539"/>';
+ s+='<rect class="a"'+d(.8)+' x="116" y="106" width="188" height="24" rx="12" fill="#202020" stroke="#e74539"/>';
+ s+='<text class="a"'+d(.8)+' x="210" y="122" text-anchor="middle" fill="#fbe3d6" font-size="10.5" font-weight="700" font-family="Overpass Mono,monospace">copybara init --target</text>';
+ // Copybara workspace (bottom)
+ s+='<rect class="a"'+d(1.1)+' x="12" y="144" width="396" height="110" rx="12" fill="#202020" stroke="#e74539" stroke-width="1.6"/>';
+ s+='<text class="a"'+d(1.15)+' x="28" y="168" fill="#e74539" font-size="11" font-weight="700" font-family="Overpass Mono,monospace">THƯ MỤC ĐỐI CHIẾU RIÊNG (BÊN NGOÀI)</text>';
+ var boxes=[['.vanguard/','Kế hoạch & sổ lỗi'],['adapters/','Phích cắm 2 bên'],['corpus/','Bộ đơn chạy thử']];
+ boxes.forEach(function(b,i){
+  var x=26+i*126;
+  s+='<rect class="a"'+d(1.4+i*.2)+' x="'+x+'" y="182" width="116" height="58" rx="8" fill="#292929" stroke="#555"/>';
+  s+='<text class="a"'+d(1.4+i*.2)+' x="'+(x+58)+'" y="206" text-anchor="middle" fill="#fbe3d6" font-size="11.5" font-weight="700" font-family="Overpass Mono,monospace">'+b[0]+'</text>';
+  s+='<text class="a"'+d(1.4+i*.2)+' x="'+(x+58)+'" y="226" text-anchor="middle" fill="#9aa0a6" font-size="10">'+b[1]+'</text>';
+ });
+ return s+'</svg>';
+}
+
+// Scene 4: Parallel adapter checkpoint comparison (old_adapter vs new_adapter on parse -> calculate -> render)
+function adapterCompareSvg(){
+ var s='<svg viewBox="0 0 420 268" xmlns="http://www.w3.org/2000/svg">';
+ // Adapter plugs on the left
+ s+='<rect class="a"'+d(.1)+' x="8" y="16" width="84" height="44" rx="8" fill="#202020" stroke="#777"/>';
+ s+='<text class="a"'+d(.1)+' x="50" y="34" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Code cũ</text>';
+ s+='<text class="a"'+d(.1)+' x="50" y="50" text-anchor="middle" fill="#9aa0a6" font-size="9" font-family="Overpass Mono,monospace">old_adapter</text>';
+ s+='<rect class="a"'+d(.15)+' x="8" y="98" width="84" height="44" rx="8" fill="rgba(108,182,255,.12)" stroke="#6cb6ff"/>';
+ s+='<text class="a"'+d(.15)+' x="50" y="116" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Code mới</text>';
+ s+='<text class="a"'+d(.15)+' x="50" y="132" text-anchor="middle" fill="#6cb6ff" font-size="9" font-family="Overpass Mono,monospace">new_adapter</text>';
+ // 3 Copybara checkpoints
+ var stages=[['parse','Đọc đơn'],['calculate','Tính thuế'],['render','Xuất biên lai']];
+ stages.forEach(function(st,i){
+  var x=112+i*102;
+  s+='<line class="a"'+d(.25+i*.18)+' x1="'+(x-20)+'" y1="38" x2="'+(x-2)+'" y2="38" stroke="#666" stroke-width="1.4"/>';
+  s+='<line class="a"'+d(.25+i*.18)+' x1="'+(x-20)+'" y1="120" x2="'+(x-2)+'" y2="120" stroke="#6cb6ff" stroke-width="1.4"/>';
+  s+='<rect class="a"'+d(.3+i*.18)+' x="'+x+'" y="18" width="82" height="40" rx="8" fill="#202020" stroke="#777"/>';
+  s+='<text class="a"'+d(.3+i*.18)+' x="'+(x+41)+'" y="36" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">'+st[1]+'</text>';
+  s+='<text class="a"'+d(.3+i*.18)+' x="'+(x+41)+'" y="50" text-anchor="middle" fill="#9aa0a6" font-size="9" font-family="Overpass Mono,monospace">'+st[0]+'</text>';
+  s+='<rect class="a"'+d(.35+i*.18)+' x="'+x+'" y="100" width="82" height="40" rx="8" fill="rgba(108,182,255,.1)" stroke="'+(i===1?'#e74539':'#6cb6ff')+'"/>';
+  s+='<text class="a"'+d(.35+i*.18)+' x="'+(x+41)+'" y="118" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">'+st[1]+'</text>';
+  s+='<text class="a"'+d(.35+i*.18)+' x="'+(x+41)+'" y="132" text-anchor="middle" fill="'+(i===1?'#ff9b92':'#6cb6ff')+'" font-size="9" font-family="Overpass Mono,monospace">'+st[0]+'</text>';
+  if(i===0){
+   s+='<line x1="'+(x+41)+'" y1="58" x2="'+(x+41)+'" y2="100" stroke="#53aa33" stroke-width="1.6"/>';
+   s+='<circle class="pop"'+d(.9)+' cx="'+(x+41)+'" cy="79" r="9" fill="#53aa33"/>';
+   s+='<text class="a"'+d(.9)+' x="'+(x+41)+'" y="83" text-anchor="middle" fill="#111" font-size="11" font-weight="800">✓</text>';
+  }else if(i===1){
+   s+='<line x1="'+(x+41)+'" y1="58" x2="'+(x+41)+'" y2="100" stroke="#e74539" stroke-width="2"/>';
+   s+='<circle class="pop"'+d(1.25)+' cx="'+(x+41)+'" cy="79" r="9.5" fill="#e74539"/>';
+   s+='<text class="a"'+d(1.25)+' x="'+(x+41)+'" y="83" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">✗</text>';
+  }else{
+   s+='<line x1="'+(x+41)+'" y1="58" x2="'+(x+41)+'" y2="100" stroke="#444" stroke-dasharray="3 3"/>';
+   s+='<text class="a"'+d(1.45)+' x="'+(x+41)+'" y="82" text-anchor="middle" fill="#666" font-size="9.5">dừng</text>';
+  }
+ });
+ // Bottom diff callout from calculate checkpoint
+ s+='<line class="a"'+d(1.55)+' x1="255" y1="140" x2="255" y2="164" stroke="#e74539" stroke-width="1.8"/>';
+ s+='<polygon class="a"'+d(1.55)+' points="250,162 255,170 260,162" fill="#e74539"/>';
+ s+='<rect class="a"'+d(1.65)+' x="8" y="172" width="404" height="88" rx="10" fill="#202020" stroke="#e74539" stroke-dasharray="4 3"/>';
+ s+='<text class="a"'+d(1.75)+' x="22" y="193" fill="#ffd700" font-size="10.5" font-weight="700" font-family="Overpass Mono,monospace">Đơn 003 · Lệch ngay tại chặng calculate (totals)</text>';
+ s+='<text class="a"'+d(1.85)+' x="22" y="216" fill="#ddd" font-size="11" font-family="Overpass Mono,monospace">Cũ : {"subtotal":10, "tax":<tspan fill="#53aa33" font-weight="700">1</tspan>, "total":11}</text>';
+ s+='<text class="a"'+d(1.95)+' x="22" y="238" fill="#fff" font-size="11" font-family="Overpass Mono,monospace">Mới: {"subtotal":10, "tax":<tspan fill="#e74539" font-weight="700">0</tspan>, "total":10}</text>';
+ s+='<text class="a"'+d(2.05)+' x="396" y="250" text-anchor="end" fill="#9aa0a6" font-size="9.5">Dừng tại bước sai đầu tiên</text>';
+ return s+'</svg>';
+}
+
+// Scene 5: Fingerprint grouping + shape-only record (zero raw payload)
+function fingerprintSvg(){
+ var s='<svg viewBox="0 0 420 266" xmlns="http://www.w3.org/2000/svg">';
+ // Left: Many failing inputs
+ s+='<rect class="a"'+d(.1)+' x="8" y="10" width="122" height="122" rx="10" fill="#202020" stroke="#555"/>';
+ s+='<text class="a"'+d(.1)+' x="69" y="28" text-anchor="middle" fill="#9aa0a6" font-size="10" font-weight="700">Nhiều đơn bị lệch</text>';
+ for(var r=0;r<5;r++){
+  for(var c=0;c<6;c++){
+   var isA=(r+c)%2===0;
+   s+='<circle class="pop"'+d(.2+(r*6+c)*.02)+' cx="'+(24+c*18)+'" cy="'+(44+r*18)+'" r="4.5" fill="'+(isA?'#e74539':'#ffd700')+'"/>';
+  }
+ }
+ // Funnel arrow
+ s+='<line class="a"'+d(.85)+' x1="134" y1="71" x2="174" y2="71" stroke="#fbe3d6" stroke-width="2"/><polygon class="a"'+d(.85)+' points="172,66 180,71 172,76" fill="#fbe3d6"/>';
+ s+='<text class="a"'+d(.85)+' x="155" y="61" text-anchor="middle" fill="#fbe3d6" font-size="9" font-family="Overpass Mono,monospace">SHA-256</text>';
+ // Right: Grouped into 2 fingerprints
+ s+='<rect class="a"'+d(1.0)+' x="184" y="10" width="228" height="56" rx="10" fill="rgba(231,69,57,.1)" stroke="#e74539"/>';
+ s+='<text class="a"'+d(1.0)+' x="198" y="32" fill="#e74539" font-size="11.5" font-weight="800" font-family="Overpass Mono,monospace">fp: 7dc6463dafdae2ef</text>';
+ s+='<text class="a"'+d(1.0)+' x="198" y="51" fill="#ddd" font-size="10.5">calculate · totals · lệch byte 22</text>';
+ s+='<rect class="a"'+d(1.25)+' x="184" y="76" width="228" height="56" rx="10" fill="rgba(255,215,0,.08)" stroke="#ffd700"/>';
+ s+='<text class="a"'+d(1.25)+' x="198" y="98" fill="#ffd700" font-size="11.5" font-weight="800" font-family="Overpass Mono,monospace">fp: a28ef2a424d006b2</text>';
+ s+='<text class="a"'+d(1.25)+' x="198" y="117" fill="#ddd" font-size="10.5">parse · items · thừa dòng trống</text>';
+ // Bottom: Shape-only record box
+ s+='<rect class="a"'+d(1.6)+' x="8" y="148" width="404" height="110" rx="10" fill="#202020" stroke="#555"/>';
+ s+='<text class="a"'+d(1.65)+' x="22" y="170" fill="#9aa0a6" font-size="10" font-family="Overpass Mono,monospace">records.jsonl · CHỈ LƯU HÌNH DÁNG (SHAPE-ONLY)</text>';
+ s+='<line x1="22" y1="178" x2="398" y2="178" stroke="#444" stroke-dasharray="3 3"/>';
+ s+='<text class="a"'+d(1.75)+' x="22" y="200" fill="#fff" font-size="11" font-family="Overpass Mono,monospace">step: "calculate" · piece: "totals" · offset: 22</text>';
+ s+='<text class="a"'+d(1.85)+' x="22" y="222" fill="#fff" font-size="11" font-family="Overpass Mono,monospace">len_delta: 0 · fp: <tspan fill="#e74539" font-weight="700">"7dc6463dafdae2ef"</tspan></text>';
+ s+='<rect class="a"'+d(2.0)+' x="22" y="232" width="236" height="20" rx="4" fill="rgba(255,215,0,.15)"/>';
+ s+='<text class="a"'+d(2.0)+' x="30" y="246" fill="#ffd700" font-size="10.2" font-weight="700" font-family="Overpass Mono,monospace">Dữ liệu gốc của khách: KHÔNG LƯU</text>';
+ return s+'</svg>';
+}
+
+// Scene 10: Bar Chart of Match Rate Progression (builds.yaml: 60% -> 80% -> 100% + Holdout 100%)
+function matchBarChartSvg(){
+ var s='<svg viewBox="0 0 420 205" xmlns="http://www.w3.org/2000/svg">';
+ // Horizontal grid
+ [24,64,104,144,174].forEach(function(y,i){
+  var lbl=['100%','75%','50%','25%','0%'][i];
+  s+='<line x1="46" y1="'+y+'" x2="404" y2="'+y+'" stroke="#383838" stroke-width="1"/>';
+  s+='<text x="38" y="'+(y+4)+'" text-anchor="end" fill="#888" font-size="9.5" font-family="Overpass Mono,monospace">'+lbl+'</text>';
+ });
+ var bars=[
+  ['b001',60,'#e74539','3/5'],
+  ['b002',80,'#ffd700','4/5'],
+  ['b003',100,'#53aa33','5/5'],
+  ['Holdout',100,'#6cb6ff','Ẩn 100%']
+ ];
+ bars.forEach(function(b,i){
+  var h=Math.round(b[1]*1.5);
+  var y=174-h;
+  var x=68+i*84;
+  s+='<rect class="a"'+d(.2+i*.32)+' x="'+x+'" y="'+y+'" width="54" height="'+h+'" rx="6" fill="'+b[2]+'"/>';
+  s+='<text class="a"'+d(.3+i*.32)+' x="'+(x+27)+'" y="'+(y-7)+'" text-anchor="middle" fill="'+b[2]+'" font-size="11.5" font-weight="800" font-family="Overpass Mono,monospace">'+b[1]+'%</text>';
+  s+='<text class="a"'+d(.3+i*.32)+' x="'+(x+27)+'" y="193" text-anchor="middle" fill="#ddd" font-size="10.5" font-weight="700" font-family="Overpass Mono,monospace">'+b[0]+'</text>';
+ });
+ return s+'</svg>';
+}
+
+// Scene 6: copybara dispatch assembly diagram (how dispatch.js really builds a worker prompt)
+function dispatchSvg(){
+ var s='<svg viewBox="0 0 420 264" xmlns="http://www.w3.org/2000/svg">';
+ var inputs=[
+  ['1 Mã lỗi','Chỉ tọa độ lệch','#e74539'],
+  ['Kế hoạch','migration-plan.md','#6cb6ff'],
+  ['Sổ nhớ','Bài học khớp mã','#ffd700'],
+  ['Luật chơi','AGENTS.md','#53aa33']
+ ];
+ inputs.forEach(function(it,i){
+  var y=12+i*62;
+  s+='<rect class="a"'+d(.15+i*.2)+' x="10" y="'+y+'" width="136" height="50" rx="8" fill="#202020" stroke="'+it[2]+'"/>';
+  s+='<text class="a"'+d(.15+i*.2)+' x="22" y="'+(y+22)+'" fill="'+it[2]+'" font-size="11.5" font-weight="700">'+it[0]+'</text>';
+  s+='<text class="a"'+d(.15+i*.2)+' x="22" y="'+(y+39)+'" fill="#9aa0a6" font-size="10">'+it[1]+'</text>';
+  s+='<path class="a"'+d(.6+i*.15)+' d="M146 '+(y+25)+' H182 V132 H204" fill="none" stroke="#777" stroke-width="1.4"/>';
+ });
+ // Center hub: copybara dispatch
+ s+='<rect class="a"'+d(1.1)+' x="206" y="84" width="92" height="96" rx="12" fill="rgba(231,69,57,.12)" stroke="#e74539" stroke-width="1.8"/>';
+ s+='<text class="a"'+d(1.1)+' x="252" y="122" text-anchor="middle" fill="#fbe3d6" font-size="11.5" font-weight="800" font-family="Overpass Mono,monospace">dispatch</text>';
+ s+='<text class="a"'+d(1.1)+' x="252" y="140" text-anchor="middle" fill="#9aa0a6" font-size="9.5">Ghép ngữ cảnh</text>';
+ s+='<text class="a"'+d(1.1)+' x="252" y="155" text-anchor="middle" fill="#9aa0a6" font-size="9.5">sạch cho AI</text>';
+ // Arrow to Subagent
+ s+='<line class="a"'+d(1.5)+' x1="298" y1="132" x2="320" y2="132" stroke="#53aa33" stroke-width="2"/><polygon class="a"'+d(1.5)+' points="318,127 327,132 318,137" fill="#53aa33"/>';
+ // Right: Worker Subagent
+ s+='<rect class="a"'+d(1.6)+' x="328" y="48" width="84" height="168" rx="12" fill="rgba(83,170,51,.1)" stroke="#53aa33" stroke-width="1.6"/>';
+ s+='<text class="a"'+d(1.6)+' x="370" y="76" text-anchor="middle" fill="#53aa33" font-size="11.5" font-weight="800">1 AI</text>';
+ s+='<text class="a"'+d(1.7)+' x="370" y="102" text-anchor="middle" fill="#fff" font-size="10">Đọc 2 bản</text>';
+ s+='<text class="a"'+d(1.8)+' x="370" y="126" text-anchor="middle" fill="#fff" font-size="10">Tạo ví dụ</text>';
+ s+='<text class="a"'+d(1.9)+' x="370" y="150" text-anchor="middle" fill="#fff" font-size="10">Sửa bản mới</text>';
+ s+='<text class="a"'+d(2.0)+' x="370" y="174" text-anchor="middle" fill="#fff" font-size="10">Viết test</text>';
+ s+='<text class="a"'+d(2.1)+' x="370" y="200" text-anchor="middle" fill="#ffd700" font-size="9.5" font-weight="700">→ Mở PR</text>';
+ return s+'</svg>';
+}
+
+// Scene 7: 3 Mechanical Gates in Copybara (verify-diff -> holdout -> human actor)
+function shieldsSvg(){
+ var s='<svg viewBox="0 0 420 264" xmlns="http://www.w3.org/2000/svg">';
+ s+='<rect class="a"'+d(.1)+' x="10" y="10" width="400" height="44" rx="10" fill="rgba(255,215,0,.09)" stroke="#ffd700"/>';
+ s+='<text class="a"'+d(.1)+' x="210" y="36" text-anchor="middle" fill="#ffd700" font-size="12" font-weight="700">Bản sửa của AI phải vượt qua 3 chốt chặn cơ học</text>';
+ var gates=[
+  ['CHỐT 1 · verify-diff','Cấm sửa code cũ, cấm sửa file sổ, cấm xóa bớt bài test','#e74539'],
+  ['CHỐT 2 · Tập đề ẩn','AI không thấy tập đề ẩn — làm mẹo đối phó sẽ rớt ngay','#e74539'],
+  ['CHỐT 3 · Quyền con người','AI bị cấm tự phán "lỗi này là cố ý" — chỉ người thật được duyệt','#53aa33']
+ ];
+ gates.forEach(function(g,i){
+  var y=72+i*62;
+  s+='<rect class="a"'+d(.6+i*.5)+' x="10" y="'+y+'" width="400" height="52" rx="10" fill="#202020" stroke="'+g[2]+'" stroke-width="1.5"/>';
+  s+='<text class="a"'+d(.65+i*.5)+' x="24" y="'+(y+22)+'" fill="'+g[2]+'" font-size="12" font-weight="800" font-family="Overpass Mono,monospace">'+g[0]+'</text>';
+  s+='<text class="a"'+d(.65+i*.5)+' x="24" y="'+(y+40)+'" fill="#ddd" font-size="11">'+g[1]+'</text>';
+ });
+ return s+'</svg>';
+}
+
+// Scene 8: Autopilot Circuit Breakers (exact rules in autopilot.js)
+function breakersSvg(){
+ var s='<svg viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg">';
+ var B=[
+  ['Trần số lần thử','Sửa 1 lỗi quá 3 lần không hết → chuyển người xử lý','needs_human','#ffd700'],
+  ['Chống lặp dao động','Sửa lỗi A làm tái phát lỗi B quá 2 lần → ngắt mạch','STOP','#e74539'],
+  ['Chặn trôi code cũ','Code cũ đổi mà code mới không cập nhật → CI báo đỏ','merge-check','#6cb6ff'],
+  ['Nhật ký tự động','Mọi vòng chạy ghi vết tuần tự không xóa được','RUN-0001..','#53aa33']
+ ];
+ B.forEach(function(b,i){
+  var y=8+i*62;
+  s+='<rect class="a"'+d(.15+i*.4)+' x="8" y="'+y+'" width="404" height="54" rx="10" fill="#202020" stroke="#555"/>';
+  s+='<text class="a"'+d(.2+i*.4)+' x="22" y="'+(y+23)+'" fill="#fff" font-size="12.5" font-weight="800">'+b[0]+'</text>';
+  s+='<text class="a"'+d(.2+i*.4)+' x="22" y="'+(y+41)+'" fill="#9aa0a6" font-size="10.5">'+b[1]+'</text>';
+  s+='<rect class="pop"'+d(.35+i*.4)+' x="304" y="'+(y+14)+'" width="96" height="26" rx="6" fill="rgba(255,255,255,.04)" stroke="'+b[3]+'"/>';
+  s+='<text class="a"'+d(.35+i*.4)+' x="352" y="'+(y+31)+'" text-anchor="middle" fill="'+b[3]+'" font-size="10" font-weight="700" font-family="Overpass Mono,monospace">'+b[2]+'</text>';
+ });
+ return s+'</svg>';
+}
+
+var S=[
+ // 1. Hero + Copybara Logo
+ function(){return '<div class="sc hero"><img class="logo a" src="copybara.svg" alt="copybara"><h1 class="a"'+d(.18)+'><span class="c1">copy</span><span class="c2">bara</span><u>_</u></h1><p class="a"'+d(.4)+'>Biến chính file &amp; code thành cỗ máy kiểm chứng khi viết lại hệ thống cũ.</p><div class="tags a"'+d(.65)+'><span class="chip">chạy không cần python</span><span class="chip">không bẩn repo thật</span><span class="chip">vanguard quản trị</span></div></div>'},
+ // 2. Problem & 3 pains
+ function(){return '<div class="sc"><div class="svgbox a">'+painsSvg()+'</div></div>'},
+ // 3. Decoupled Harness (copybara init --target)
+ function(){return '<div class="sc"><div class="svgbox a">'+decoupledSvg()+'</div></div>'},
+ // 4. Parallel adapter comparison across 3 stages
+ function(){return '<div class="sc"><div class="svgbox a">'+adapterCompareSvg()+'</div></div>'},
+ // 5. Fingerprint grouping + shape-only record
+ function(){return '<div class="sc"><div class="svgbox a">'+fingerprintSvg()+'</div></div>'},
+ // 6. Dispatch assembly diagram
+ function(){return '<div class="sc"><div class="svgbox a">'+dispatchSvg()+'</div></div>'},
+ // 7. 3 mechanical shields
+ function(){return '<div class="sc"><div class="svgbox a">'+shieldsSvg()+'</div></div>'},
+ // 8. Autopilot circuit breakers
+ function(){return '<div class="sc"><div class="svgbox a">'+breakersSvg()+'</div></div>'},
+ // 9. Vanguard ownership matrix (exact permissions.md)
+ function(){
+  var M=[
+   ['Kế hoạch & đặc tả (.md)','v','SỬA TAY'],
+   ['Chính sách tự động (policy)','hu','CHỈ CON NGƯỜI'],
+   ['Sổ mã lỗi (fingerprints)','cli','CHỈ QUA CLI'],
+   ['Tiến độ & sổ nhớ (builds, memory)','cli','GHI NỐI QUA CLI'],
+   ['Chữ ký xác nhận (vanguard.lock)','no','HỎI NGƯỜI TỪNG LẦN']
+  ];
+  var h='<div class="sc" style="gap:1.55cqw">';
+  M.forEach(function(m,i){h+='<div class="jr a"'+d(.2+i*.5)+'><span>'+m[0]+'</span><span class="v '+m[1]+'">'+m[2]+'</span></div>'});
+  return h+'</div>'},
+ // 10. Bar chart of match rate progression + Gate Exit 0
+ function(){return '<div class="sc"><div class="svgbox a">'+matchBarChartSvg()+'</div>'+
+  '<div class="exit a"'+d(1.6)+'><b>0</b><p>copybara gate mở cổng<small>0 lỗi mở · holdout 100% · vanguard fresh → cắt chuyển an toàn</small></p></div></div>'}
+];
+
+var C=[
+ ['Copybara — Viết lại code cũ mà không sợ sai','Cài 1 lệnh bằng npm, dựng workspace tách rời bên ngoài, và để vanguard-spec giữ kỷ luật cho cả quá trình chuyển đổi.'],
+ ['Ba nỗi đau khi viết lại hệ thống cũ','Chỉ so kết quả cuối sẽ mù bước sai, ngập hàng nghìn lỗi trùng kèm rủi ro lộ dữ liệu, và quên mất quyết định duyệt của con người.'],
+ ['Harness tách rời — repo thật sạch bóng','Một lệnh copybara init dựng sẵn thư mục đối chiếu bên ngoài trỏ vào repo thật. Cắt chuyển xong xóa 1 nhát là sạch.'],
+ ['So sánh từng chặng qua Adapter','Cả bản cũ và bản mới cắm qua old_adapter và new_adapter, chạy song song 3 chặng (Đọc → Tính thuế → Xuất). Thấy lệch là dừng ngay.'],
+ ['Gom lỗi bằng Fingerprint, không lộ dữ liệu','Copybara băm tọa độ lệch (chặng, mảnh, vị trí byte) thành mã 16 ký tự để gom hàng nghìn đơn lỗi thành vài mã gọn gàng — 0 byte dữ liệu khách.'],
+ ['Giao đúng 1 mã lỗi cho AI xử lý','copybara dispatch tự gom đúng mã lỗi, kế hoạch, sổ nhớ và luật chơi thành 1 bản giao việc gọn gàng cho 1 AI sửa và viết test.'],
+ ['Ba chốt chặn cơ học chống AI làm ẩu','Không tin vào lời dặn trong prompt: khóa cứng bằng verify-diff chống sửa code cũ/xóa test, đề thi ẩn, và chỉ người được duyệt ngoại lệ.'],
+ ['Chạy tự động có cầu dao ngắt mạch','copybara autopilot tự dừng khi quá số lần thử, tự ngắt khi lỗi lặp dao động, chặn code cũ trôi xa, và lưu nhật ký từng vòng chạy.'],
+ ['File là Harness — phân quyền rõ ràng','Tài liệu thiết kế sửa tay, sổ lỗi & sổ nhớ chỉ đi qua CLI, còn chữ ký vanguard observe luôn phải hỏi xin phép con người từng lần.'],
+ ['Tỷ lệ khớp leo từng build đến 100%','Sửa từng mã lỗi, theo dõi cột tỷ lệ khớp từ 60% → 80% → 100% trên cả tập mẫu lẫn tập ẩn. Cổng gate trả về 0 mới yên tâm chuyển đổi.']
+];
+var DUR=[4400,7200,7000,7400,6800,7200,7000,7400,6800,6800];
+var cur=0,playing=true,tm=null;
+var bars=$('bars');
+bars.innerHTML=S.map(function(_,i){return '<button type="button" data-i="'+i+'" aria-label="Cảnh '+(i+1)+'"><b><i></i></b></button>'}).join('');
+function paint(){
+ var b=bars.querySelectorAll('button');
+ for(var i=0;i<b.length;i++){
+  var f=b[i].querySelector('i');f.style.transition='none';
+  f.style.width=i<cur?'100%':'0';
+  if(i===cur){void f.offsetWidth;f.style.transition=playing?'width '+DUR[i]+'ms linear':'none';f.style.width='100%'}
+ }
+}
+function show(i){
+ cur=i;$('view').innerHTML=S[i]();
+ $('cap').innerHTML='<small>'+String(i+1).padStart(2,'0')+' / '+String(S.length).padStart(2,'0')+'</small><h2>'+C[i][0]+'</h2><p>'+C[i][1]+'</p>';
+ paint();clearTimeout(tm);
+ if(playing)tm=setTimeout(function(){show((cur+1)%S.length)},DUR[i]);
+}
+function sync(){$('btn').textContent=playing?'❚❚ tạm dừng':'▶ chạy';$('btn').setAttribute('aria-label',playing?'Tạm dừng':'Chạy')}
+function toggle(){playing=!playing;sync();if(playing)show(cur);else{clearTimeout(tm);paint()}}
+$('btn').onclick=function(e){e.stopPropagation();toggle()};
+$('stage').onclick=function(e){var b=e.target.closest&&e.target.closest('.bars button');if(b){show(+b.dataset.i);return}toggle()};
+document.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight')show((cur+1)%S.length);else if(e.key==='ArrowLeft')show((cur+S.length-1)%S.length)});
+sync();show(0);
+})();
+</script>
+</body>
+</html>
