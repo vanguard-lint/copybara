@@ -1,7 +1,8 @@
 "use strict";
 
 /**
- * Scaffold a standalone, decoupled Copybara migration workspace.
+ * Scaffold a standalone, decoupled Copybara migration workspace
+ * from external template files under `assets/templates/` (overridable via `--templates-dir`).
  */
 
 const fs = require("fs");
@@ -11,6 +12,22 @@ const { saveBuilds, saveFingerprints } = require("./triage");
 
 const ASSETS_DIR = path.resolve(__dirname, "..", "assets");
 const VALID_MODES = ["A", "B", "C"];
+const MODE_LABELS = {
+  A: "Mode A (language or framework rewrite)",
+  B: "Mode B (module extraction to independent repo or package)",
+  C: "Mode C (port logic from reference repository)",
+};
+
+function renderTemplateFile(templatePath, replacements) {
+  if (!fs.existsSync(templatePath)) {
+    throw new Error(`Template file not found: ${templatePath}`);
+  }
+  let content = fs.readFileSync(templatePath, "utf8");
+  for (const [key, value] of Object.entries(replacements)) {
+    content = content.split(key).join(value);
+  }
+  return content;
+}
 
 function renderVanguardYaml(target, source) {
   const lines = [
@@ -33,123 +50,12 @@ function renderVanguardYaml(target, source) {
   return lines.join("\n") + "\n";
 }
 
-function renderMigrationPlan({ mode, target, source }) {
-  const modeLabels = {
-    A: "Mode A (language or framework rewrite)",
-    B: "Mode B (module extraction to independent repo or package)",
-    C: "Mode C (port logic from reference repository)",
-  };
-  const srcVal = source || "<path-or-commit-of-oracle>";
-  const tgtVal = target || "<path-to-target-repo>";
-  return `---
-id: migration-plan
-schema: migration-plan
-watches:
-  paths:
-    - "adapters/**/*"
-  review_after: 30d
----
-
-# Migration Plan
-
-## Scope
-
-- **Mode**: ${modeLabels[mode]}.
-- **Source (oracle)**: \`${srcVal}\`.
-- **Target**: \`${tgtVal}\`.
-- **Live traffic**: Describe whether shadow traffic or offline corpus is used.
-- **Moving target**: State whether the oracle still receives feature commits.
-- **Side effects**: List external writes or billing calls mocked by adapters.
-- **Nondeterminism**: List clocks, seeds, or external calls captured once and replayed.
-- **Sensitive data**: Confirm shape-only diffing is sufficient and raw payloads stay excluded.
-
-## Oracle and Correctness
-
-1. **Machine-checked schemas**: \`.vanguard/schemas/*.schema.json\` enforced by \`vanguard check\`.
-2. **Boundary tests**: language-independent tests exercising both old and new paths.
-3. **Behavioral oracle**: \`${srcVal}\`, including legacy quirks unless listed under Intentional Divergences.
-
-## Pipeline Checkpoints
-
-List ordered stages emitted by both \`adapters/old_adapter\` and \`adapters/new_adapter\`:
-
-1. \`parse\`: normalized input structure.
-2. \`compute\`: core business result.
-3. \`serialize\`: final external output format.
-
-## Success Criteria
-
-- Corpus match rate reaches the agreed threshold (default \`>= 0.99\`) across representative inputs.
-- Zero fingerprints in status \`open\`, \`in_progress\`, or \`reopened\`.
-- \`vanguard check\` exits \`0\` with human attestation in \`.vanguard/vanguard.lock\`.
-
-## Intentional Divergences
-
-None approved. Record every human-approved behavioral change here before marking its fingerprint \`intentional\`.
-
-## Cutover and Rollback
-
-1. Verify \`copybara gate --min-rate 0.99\` exits \`0\`.
-2. Roll out traffic in stages behind a feature flag inside \`${tgtVal}\`.
-3. Rollback by reverting the feature flag; retain the oracle for one full release cycle.
-`;
-}
-
-function renderWorkspaceAgents() {
-  return `# AGENTS.md
-
-This is a decoupled Copybara migration workspace. Real application code lives outside this directory (see \`.vanguard/vanguard.yaml\`).
-
-## Commands
-
-- Compare corpus: \`copybara compare --old-cmd "<old>" --new-cmd "<new>" --corpus corpus --out .copybara/records.jsonl --build <label>\`
-- Ingest diffs: \`copybara triage ingest .copybara/records.jsonl\`
-- Inspect status: \`copybara triage status\`
-- Dry-run dispatch: \`copybara dispatch --inner-check "<fast-cmd>"\`
-- Record review decision: \`copybara memory add --title "<t>" --decision "<d>" --reason "<r>" --correct "<c>"\`
-- Run cutover gate: \`copybara gate --min-rate 0.99\`
-- Check spec freshness: \`vanguard check --format json\`
-
-## Invariants
-
-- Never edit \`.vanguard/vanguard.lock\` or run \`vanguard observe\`; attestation is human-only.
-- Never write raw corpus payloads into diff records or prompts.
-- Never weaken test assertions or hardcode corpus outputs to make a verifier pass.
-- Never decide autonomously whether a diff is intentional; escalate to a human reviewer.
-`;
-}
-
-function renderAdaptersReadme(target, source) {
-  return `# Checkpoint Adapters
-
-Place your oracle and target adapter scripts here (any language).
-
-- Oracle source: \`${source || "<set --source or edit migration-plan.md>"}\`
-- Target project: \`${target || "<set --target or edit vanguard.yaml>"}\`
-
-## Wire Contract
-
-Each adapter accepts one input file path as \`argv[1]\` and prints a single UTF-8 JSON object to stdout:
-
-\`\`\`json
-{
-  "steps": [
-    {
-      "name": "parse",
-      "pieces": {
-        "normalized": "..."
-      }
-    }
-  ]
-}
-\`\`\`
-
-Rules:
-
-- Execute nondeterministic calls once and replay the result to the target adapter.
-- Mock or isolate side effects (DB writes, billing, emails).
-- Return exit code \`0\` on valid checkpoint output; non-zero exits are recorded as \`adapter_error\`.
-`;
+function resolveTemplate(templatesDir, filename) {
+  if (templatesDir) {
+    const custom = path.join(templatesDir, filename);
+    if (fs.existsSync(custom)) return custom;
+  }
+  return path.join(ASSETS_DIR, "templates", filename);
 }
 
 function initWorkspace({
@@ -157,11 +63,14 @@ function initWorkspace({
   target = null,
   source = null,
   mode = "A",
+  templatesDir = null,
   force = false,
 } = {}) {
   const modeUpper = String(mode).toUpperCase();
   if (!VALID_MODES.includes(modeUpper)) {
-    throw new Error(`Invalid mode ${JSON.stringify(mode)}; expected one of ${VALID_MODES.join(", ")}`);
+    throw new Error(
+      `Invalid mode ${JSON.stringify(mode)}; expected one of ${VALID_MODES.join(", ")}`
+    );
   }
 
   const root = path.resolve(workdir);
@@ -180,7 +89,7 @@ function initWorkspace({
   const designDir = path.join(docsDir, "design");
   const playbooksDir = path.join(docsDir, "playbooks");
   const stateDir = path.join(docsDir, "state");
-  const templatesDir = path.join(root, "templates");
+  const templatesOut = path.join(root, "templates");
   const adaptersDir = path.join(root, "adapters");
   const corpusDir = path.join(root, "corpus");
 
@@ -189,7 +98,7 @@ function initWorkspace({
     designDir,
     playbooksDir,
     stateDir,
-    templatesDir,
+    templatesOut,
     adaptersDir,
     corpusDir,
   ]) {
@@ -212,8 +121,8 @@ function initWorkspace({
     created.push(relPosix(dst));
   }
 
-  const tplDst = path.join(templatesDir, "worker-prompt.md");
-  fs.copyFileSync(path.join(ASSETS_DIR, "templates", "worker-prompt.md"), tplDst);
+  const tplDst = path.join(templatesOut, "worker-prompt.md");
+  fs.copyFileSync(resolveTemplate(templatesDir, "worker-prompt.md"), tplDst);
   created.push(relPosix(tplDst));
 
   fs.writeFileSync(
@@ -229,9 +138,18 @@ function initWorkspace({
     created.push(".vanguard/vanguard.lock");
   }
 
+  const replacements = {
+    "{{MODE_LABEL}}": MODE_LABELS[modeUpper],
+    "{{SOURCE}}": source || "<path-or-commit-of-oracle>",
+    "{{TARGET}}": target || "<path-to-target-repo>",
+  };
+
   fs.writeFileSync(
     path.join(designDir, "migration-plan.md"),
-    renderMigrationPlan({ mode: modeUpper, target, source }),
+    renderTemplateFile(
+      resolveTemplate(templatesDir, "migration-plan.md"),
+      replacements
+    ),
     "utf8"
   );
   created.push(".vanguard/docs/design/migration-plan.md");
@@ -271,13 +189,20 @@ function initWorkspace({
 
   const agentsDst = path.join(root, "AGENTS.md");
   if (!fs.existsSync(agentsDst) || force) {
-    fs.writeFileSync(agentsDst, renderWorkspaceAgents(), "utf8");
+    fs.writeFileSync(
+      agentsDst,
+      renderTemplateFile(resolveTemplate(templatesDir, "AGENTS.md"), replacements),
+      "utf8"
+    );
     created.push("AGENTS.md");
   }
 
   fs.writeFileSync(
     path.join(adaptersDir, "README.md"),
-    renderAdaptersReadme(target, source),
+    renderTemplateFile(
+      resolveTemplate(templatesDir, "adapters-readme.md"),
+      replacements
+    ),
     "utf8"
   );
   created.push("adapters/README.md");
@@ -303,5 +228,6 @@ function initWorkspace({
 module.exports = {
   ASSETS_DIR,
   VALID_MODES,
+  renderTemplateFile,
   initWorkspace,
 };

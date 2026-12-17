@@ -114,7 +114,7 @@ function main(argv = process.argv.slice(2)) {
       const { opts } = parseFlags(rest, { booleans: ["force"] });
       if (opts.help) {
         process.stdout.write(
-          "usage: copybara init [--dir DIR] [--target PATH] [--source PATH] [--mode A|B|C] [--force]\n"
+          "usage: copybara init [--dir DIR] [--target PATH] [--source PATH] [--mode A|B|C] [--templates-dir DIR] [--force]\n"
         );
         return 0;
       }
@@ -123,6 +123,7 @@ function main(argv = process.argv.slice(2)) {
         target: opts.target || null,
         source: opts.source || null,
         mode: opts.mode || "A",
+        templatesDir: opts["templates-dir"] || null,
         force: Boolean(opts.force),
       });
       process.stdout.write(JSON.stringify(res, null, 2) + "\n");
