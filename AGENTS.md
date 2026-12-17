@@ -2,7 +2,7 @@
 
 Copybara is a verification-first migration harness where repository files are the harness and `vanguard-spec` manages specs, schemas, staleness, and human attestation.
 
-Normative design: `.vanguard/docs/design/copybara.md`.
+Normative design: `.vanguard/docs/design/copybara.md`. File write permissions: `.vanguard/docs/design/permissions.md`.
 
 ## Commands
 
@@ -13,12 +13,16 @@ Normative design: `.vanguard/docs/design/copybara.md`.
 - Inspect status: `copybara triage status`
 - Dry-run agent dispatch: `copybara dispatch --inner-check "<cmd>"`
 - Record review lesson: `copybara memory add --title "<t>" --decision "<d>" --reason "<r>" --correct "<c>"`
+- Verify diff guard: `copybara verify-diff`
+- Run autopilot loop: `copybara autopilot --old-cmd "<old>" --new-cmd "<new>" --corpus <dir> --holdout-corpus <dir>`
 - Run cutover gate: `copybara gate --min-rate 0.99`
 - Check spec freshness: `vanguard check --format json`
 
 ## Invariants
 
-- Never hand-edit `.vanguard/vanguard.lock` and never run `vanguard observe`; attestation is human-only.
+- Never hand-edit `.vanguard/vanguard.lock`, `.vanguard/docs/state/fingerprints.yaml`, `builds.yaml`, `memory.yaml`, or `autopilot-log.yaml`; use the designated CLI commands only (see `.vanguard/docs/design/permissions.md`).
+- Never edit `.vanguard/docs/state/autopilot-policy.yaml` as an agent; policy changes are human-only.
+- Never run `vanguard observe`; attestation is human-only.
 - Never write raw corpus inputs or adapter outputs into diff records, logs, or prompts; diff records are shape-only.
 - Never weaken, delete, or bypass existing test assertions to turn a check green.
 - Never hardcode corpus outputs or input-specific branches to satisfy a verifier.

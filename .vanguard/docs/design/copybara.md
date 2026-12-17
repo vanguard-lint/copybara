@@ -103,6 +103,10 @@ Transient artifacts (raw `records.jsonl`, summary JSON, agent dispatch prompts a
 | `memory` | Operation succeeded | Invalid arguments or corrupt ledger | Not used |
 | `gate` | All checks green and cutover criteria met | Execution error or missing vanguard CLI | Gate blocked (stale spec, open fp, or rate below threshold) |
 | `merge-check` | No unmirrored source changes | Git or argument error | Source changed without target mirror or exemption |
+| `verify-diff` | Diff satisfies policy paths and assertions | Git or policy error | Forbidden path, out-of-scope edit, or weakened assertions |
+| `autopilot` | Clean pass or dry-run dispatched | Config or I/O error | Holdout fail, diff violation, oscillation, or max iterations |
+
+See `.vanguard/docs/design/permissions.md` for the complete hand-edited vs CLI-only write matrix across `.vanguard/`.
 
 ## Guardrails Against Cheap Parity
 

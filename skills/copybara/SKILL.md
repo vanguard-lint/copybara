@@ -44,6 +44,8 @@ copybara triage status
 copybara dispatch --inner-check "<fast-cmd>"
 copybara memory add --title "..." --decision "..." --reason "..." --correct "..." --fp <fp>
 copybara gate --min-rate 0.99
+copybara verify-diff
+copybara autopilot --old-cmd "<old>" --new-cmd "<new>" --corpus <dir> --holdout-corpus <dir>
 copybara merge-check --source legacy/ --target next/
 vanguard check --format json
 ```

@@ -128,12 +128,15 @@ vanguard check --format json
 | `copybara memory rules` | Render memory entries as Markdown bullets for `AGENTS.md`. |
 | `copybara gate` | Enforce `vanguard check`, zero active fingerprints, and `--min-rate`. |
 | `copybara merge-check` | Fail CI when moving-target source files change without a target mirror or exemption. |
+| `copybara verify-diff` | Enforce `autopilot-policy.yaml` path boundaries and test assertion integrity. |
+| `copybara autopilot` | Run policy-guarded autonomous loop with hidden holdout and circuit breakers. |
 
 Exit codes are deterministic across all commands: `0` clean pass, `1` execution or configuration error, `2` parity diff, new/reopened fingerprint, or blocked gate.
 
 ## Learn more
 
 - [Design specification](.vanguard/docs/design/copybara.md) — architecture, checkpoint wire format, fingerprint formula, state schemas, and exit codes.
+- [Permissions matrix](.vanguard/docs/design/permissions.md) — hand-edited vs CLI-only write ownership across `.vanguard/`.
 - [Migration plan contract](.vanguard/docs/design/migration-plan.md) — vanguard-validated plan structure (`migration-plan.schema.json`).
 - [Playbooks](.vanguard/docs/playbooks/mode-a-rewrite.md) — Mode A rewrite, [Mode B extract](.vanguard/docs/playbooks/mode-b-extract.md), and [Mode C port](.vanguard/docs/playbooks/mode-c-port.md).
 - [Module contracts](.vanguard/docs/modules/compare.md) — symbol-cited contracts for `compare`, `triage`, `dispatch`, `memory`, and `gate`.
