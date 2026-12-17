@@ -3,7 +3,7 @@ id: memory-module
 schema: module-contract
 watches:
   paths:
-    - "src/copybara/memory.py"
+    - "npm/copybara/lib/memory.js"
   review_after: 60d
 ---
 
@@ -13,19 +13,19 @@ Stores human review decisions and rejected-fix lessons in `.vanguard/docs/state/
 
 ## Interface
 
-- `add_entry(*, title, decision, reason, correct_pattern, fingerprints=None, tags=None, promoted_to="", memory_path) -> dict` — appends a sequential `MEM-XXXX` entry to the memory ledger [memory.py:add_entry].
-- `search_entries(*, query="", fp="", memory_path) -> list[dict]` — filters entries by exact fingerprint membership and case-insensitive substring match [memory.py:search_entries].
-- `format_rules(memory_path) -> str` — renders all memory entries as single-line Markdown bullets suitable for `AGENTS.md` [memory.py:format_rules].
+- `addEntry(options)` — appends a sequential `MEM-XXXX` entry to the memory ledger [memory.js:addEntry].
+- `searchEntries(options)` — filters entries by exact fingerprint membership and case-insensitive substring match [memory.js:searchEntries].
+- `formatRules(memoryPath)` — renders all memory entries as single-line Markdown bullets suitable for `AGENTS.md` [memory.js:formatRules].
 
 ## Invariants
 
-- Existing memory entries are never overwritten or renumbered; `add_entry` strictly appends with sequential `MEM-0001`-style IDs [memory.py:add_entry].
-- Empty or missing memory ledgers initialize with valid `memory-ledger` header fields (`id: memory`, `schema: memory-ledger`, `schema_version: 1`) [memory.py:load_memory].
+- Existing memory entries are never overwritten or renumbered; `addEntry` strictly appends with sequential `MEM-0001`-style IDs [memory.js:addEntry].
+- Empty or missing memory ledgers initialize with valid `memory-ledger` header fields (`id: memory`, `schema: memory-ledger`, `schema_version: 1`) [memory.js:loadMemory].
 
 ## Side effects
 
-- Reads and writes `.vanguard/docs/state/memory.yaml` [memory.py:load_memory, memory.py:save_memory].
+- Reads and writes `.vanguard/docs/state/memory.yaml` [memory.js:loadMemory, memory.js:saveMemory].
 
 ## Verification
 
-Covered by `tests/test_memory_and_dispatch.py`: sequential ID generation, fingerprint and keyword search, and Markdown rule rendering.
+Covered by `npm/copybara/test/copybara.test.js`: sequential ID generation, fingerprint and keyword search, and Markdown rule rendering.

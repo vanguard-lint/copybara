@@ -8,10 +8,14 @@
   "files": [
     "README.md",
     "bin/copybara.js",
-    "python/copybara/**"
+    "lib/**",
+    "assets/**"
   ],
+  "scripts": {
+    "test": "node --test test/copybara.test.js"
+  },
   "engines": {
-    "node": ">=14"
+    "node": ">=18"
   },
   "license": "Apache-2.0",
   "repository": {

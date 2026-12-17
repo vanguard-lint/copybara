@@ -6,6 +6,6 @@ discovery:
     - "**/*.yaml"
 bindings:
   copybara-tests:
-    cmd: ["python", "-m", "unittest", "discover", "-s", "tests"]
+    cmd: ["node", "--test", "npm/copybara/test/copybara.test.js"]
     cwd: "target"
     timeout: "120s"

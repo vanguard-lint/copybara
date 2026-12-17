@@ -6,7 +6,7 @@ Normative design: `.vanguard/docs/design/copybara.md`.
 
 ## Commands
 
-- Run tests: `python -m unittest discover -s tests -v`
+- Run tests: `node --test npm/copybara/test/copybara.test.js`
 - Init workspace: `copybara init --dir <workspace> --target <real-repo> --mode A`
 - Compare corpus: `copybara compare --old-cmd "<old>" --new-cmd "<new>" --corpus <dir> --out .copybara/records.jsonl --build <label>`
 - Triage diffs: `copybara triage ingest .copybara/records.jsonl`
@@ -30,9 +30,9 @@ Normative design: `.vanguard/docs/design/copybara.md`.
 - Spec first: update `.vanguard/docs/design/copybara.md` or the relevant `.vanguard/docs/modules/<name>.md` contract before changing code.
 - Before editing a watched module, run `vanguard check --path <dir> --format json`. If a watched document is stale, stop and ask the human reviewer to complete the review-and-observe loop first.
 - Every rejected PR or human review correction triggers the memory loop: record the decision with `copybara memory add`, scan the codebase for sibling occurrences, and add a permanent test or rule.
-- Before declaring a task done, run `python -m unittest discover -s tests -v` and `vanguard check --format json`, and report exact exit codes.
+- Before declaring a task done, run `node --test npm/copybara/test/copybara.test.js` and `vanguard check --format json`, and report exact exit codes.
 
 ## Boundaries
 
-- Ask first: adding external Python dependencies (the core harness uses Python 3.10+ stdlib only), changing the checkpoint JSON wire format, or changing the fingerprint hash formula.
+- Ask first: adding external npm dependencies (the core harness uses Node.js 18+ built-ins only), changing the checkpoint JSON wire format, or changing the fingerprint hash formula.
 - Never commit `.copybara/` transient artifacts, secrets, or unanonymized production data.

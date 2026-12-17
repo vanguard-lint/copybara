@@ -3,8 +3,8 @@ id: mode-a-rewrite
 schema: playbook
 watches:
   paths:
-    - "src/copybara/compare.py"
-    - "src/copybara/gate.py"
+    - "npm/copybara/lib/compare.js"
+    - "npm/copybara/lib/gate.js"
   review_after: 180d
 ---
 

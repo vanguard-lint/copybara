@@ -9,5 +9,5 @@ command -v gitleaks >/dev/null 2>&1 || {
 }
 gitleaks protect --staged -c .gitleaks.toml --redact --no-banner
 
-python -m unittest discover -s tests
+node --test npm/copybara/test/copybara.test.js
 vanguard check --format json

@@ -1,14 +1,12 @@
 # @vanguard-lint/copybara
 
-Verification-first migration harness orchestrated by [vanguard-spec](https://github.com/vanguard-lint/vanguard-spec).
+Verification-first migration harness orchestrated by [vanguard-spec](https://github.com/vanguard-lint/vanguard-spec). Pure Node.js (`>= 18`), zero external dependencies.
 
 ## Install
 
 ```sh
 npm install -g @vanguard-lint/copybara @vanguard-lint/vanguard-spec
 ```
-
-Requires Node `>= 14` and Python `>= 3.10` (zero third-party Python dependencies).
 
 ## Quickstart (decoupled harness)
 

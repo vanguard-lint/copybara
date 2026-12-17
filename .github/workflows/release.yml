@@ -15,10 +15,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -29,10 +25,10 @@ jobs:
           find "$(npm root -g)/@vanguard-lint" -path '*/bin/vanguard' -exec chmod +x {} +
 
       - name: Run Copybara tests
-        run: python -m unittest discover -s tests -v
+        run: node --test npm/copybara/test/copybara.test.js
 
       - name: Check vanguard store
-        run: vanguard check --format json
+        run: vanguard check --format json --run-bindings
 
   publish:
     runs-on: ubuntu-latest
@@ -45,25 +41,16 @@ jobs:
           node-version: "22"
           registry-url: https://registry.npmjs.org
 
-      - name: Stage Python harness into npm package
+      - name: Stamp version and pack tarball
         env:
           TAG: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          rm -rf npm/copybara/python
-          mkdir -p npm/copybara/python
-          cp -R src/copybara npm/copybara/python/copybara
-          find npm/copybara/python -name "__pycache__" -type d -exec rm -rf {} +
           chmod +x npm/copybara/bin/copybara.js
           jq --arg v "$version" '.version = $v' npm/copybara/package.json > npm/copybara/package.json.tmp
           mv npm/copybara/package.json.tmp npm/copybara/package.json
-
-      - name: Pack tarball and checksum
-        shell: bash
-        run: |
-          set -euo pipefail
           mkdir -p dist
           (cd npm/copybara && npm pack --pack-destination ../../dist)
           (cd dist && for f in *.tgz; do sha256sum "$f" > "$f.sha256"; done)

@@ -40,12 +40,12 @@ Use it for three migration modes: rewriting a service or library across language
 npm install -g @vanguard-lint/copybara @vanguard-lint/vanguard-spec
 ```
 
-Installs the `copybara` CLI via a thin Node launcher (Node `>= 14`, Python `>= 3.10`, zero third-party Python dependencies).
+Pure Node.js (`>= 18`), zero external dependencies — no Python or Go runtime required.
 
-### From source (Python)
+### From source
 
 ```sh
-pip install -e .
+npm install -g ./npm/copybara
 ```
 
 ### Skill for coding agents
@@ -69,8 +69,8 @@ copybara init --target ../path-to-real-repo --mode A
 
 ```sh
 copybara compare \
-  --old-cmd "python examples/invoice-parser/adapters/old_adapter.py" \
-  --new-cmd "python examples/invoice-parser/adapters/new_adapter.py" \
+  --old-cmd "node examples/invoice-parser/adapters/old_adapter.js" \
+  --new-cmd "node examples/invoice-parser/adapters/new_adapter.js" \
   --corpus examples/invoice-parser/corpus \
   --out .copybara/records.jsonl \
   --build build-001

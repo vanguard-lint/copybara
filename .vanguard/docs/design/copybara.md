@@ -3,7 +3,8 @@ id: copybara
 schema: document
 watches:
   paths:
-    - "src/copybara/**/*.py"
+    - "npm/copybara/lib/**/*.js"
+    - "npm/copybara/bin/copybara.js"
     - ".vanguard/schemas/*.schema.json"
   review_after: 90d
 bindings:
@@ -33,7 +34,7 @@ The design originates from Anthropic's *Migrating our Messages API to Rust* (Nov
 Each actor owns a disjoint responsibility.
 
 1. **Human reviewer** owns correctness definitions, oracle selection, intentional-divergence approval, PR review at the inner/outer seam, rule promotion, and `vanguard observe` attestation.
-2. **Copybara CLI** (`src/copybara/`) owns deterministic execution: running checkpoint adapters, computing shape-only diffs and fingerprints, triaging new or reopened bug kinds, assembling agent prompts, recording review memory, and evaluating cutover gates.
+2. **Copybara CLI** (`npm/copybara/lib/`) owns deterministic execution: running checkpoint adapters, computing shape-only diffs and fingerprints, triaging new or reopened bug kinds, assembling agent prompts, recording review memory, and evaluating cutover gates.
 3. **Vanguard engine** (`vanguard` CLI) owns store configuration (`.vanguard/vanguard.yaml`), schema validation (`.vanguard/schemas/`), staleness detection (`vanguard check`), and commit-anchored human attestation (`.vanguard/vanguard.lock`).
 4. **Coding agent** (dispatched via stdin runner or invoked directly) owns hypothesis formation, synthetic reproducer authoring, target-code fixes, regression tests, and PR preparation.
 
