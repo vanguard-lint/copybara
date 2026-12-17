@@ -1,0 +1,12 @@
+# Transient Copybara runtime artifacts
+.copybara/
+
+# Python build and cache artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+.venv/
+venv/

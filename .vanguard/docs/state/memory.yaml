@@ -1,0 +1,5 @@
+# Copybara review memory ledger — managed by `copybara memory`.
+id: memory
+schema: memory-ledger
+schema_version: 1
+entries: []

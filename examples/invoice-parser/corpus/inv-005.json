@@ -1,0 +1,7 @@
+{
+  "id": "INV-005",
+  "tax_bps": 0,
+  "items": [
+    {"desc": "Support Credit", "qty": 3, "unit_cents": 400}
+  ]
+}

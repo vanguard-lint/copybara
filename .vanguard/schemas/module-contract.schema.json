@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/module-contract.schema.json",
+  "title": "Copybara harness module contract",
+  "description": "Structure binding for Copybara Python module contracts under .vanguard/docs/modules/. Every claim in Interface, Invariants, and Side effects must cite its exact source file and symbol.",
+  "type": "object",
+  "x-vanguard": {
+    "format": "markdown",
+    "required_sections": [
+      "Interface",
+      "Invariants",
+      "Side effects",
+      "Verification"
+    ],
+    "citation_sections": [
+      "Interface",
+      "Invariants",
+      "Side effects"
+    ],
+    "citation_pattern": "\\[[A-Za-z0-9_./-]+\\.(py|md|yaml|json):[A-Za-z0-9_.]+(, ?[A-Za-z0-9_./-]+\\.(py|md|yaml|json):[A-Za-z0-9_.]+)*\\]",
+    "max_depth": 3
+  }
+}

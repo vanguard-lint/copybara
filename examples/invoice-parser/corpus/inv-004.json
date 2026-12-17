@@ -1,0 +1,8 @@
+{
+  "id": "INV-004",
+  "tax_bps": 1000,
+  "items": [
+    {"desc": "Adapter", "qty": 1, "unit_cents": 1000},
+    {"desc": "   ", "qty": 1, "unit_cents": 0}
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/fingerprint-ledger.schema.json",
+  "title": "Copybara fingerprint ledger",
+  "description": "Schema for .vanguard/docs/state/fingerprints.yaml. Tracks shape-only diff fingerprints, lifecycle statuses, and per-build occurrence counts.",
+  "type": "object",
+  "required": ["id", "schema", "schema_version", "fingerprints"],
+  "properties": {
+    "id": { "const": "fingerprints" },
+    "schema": { "const": "fingerprint-ledger" },
+    "schema_version": { "const": 1 },
+    "fingerprints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fp",
+          "step",
+          "piece",
+          "kind",
+          "status",
+          "first_seen_build",
+          "last_seen_build",
+          "total_count",
+          "builds"
+        ],
+        "properties": {
+          "fp": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+          "step": { "type": "string", "minLength": 1 },
+          "piece": { "type": "string" },
+          "kind": {
+            "enum": [
+              "content_diff",
+              "missing_step",
+              "extra_step",
+              "missing_piece",
+              "extra_piece",
+              "adapter_error"
+            ]
+          },
+          "offset": { "type": "integer", "minimum": -1 },
+          "len_delta": { "type": "integer" },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "resolved",
+              "intentional",
+              "wontfix",
+              "reopened"
+            ]
+          },
+          "first_seen_build": { "type": "string", "minLength": 1 },
+          "last_seen_build": { "type": "string", "minLength": 1 },
+          "total_count": { "type": "integer", "minimum": 1 },
+          "note": { "type": "string" },
+          "builds": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

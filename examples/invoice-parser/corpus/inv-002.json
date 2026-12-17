@@ -1,0 +1,7 @@
+{
+  "id": "INV-002",
+  "tax_bps": 800,
+  "items": [
+    {"desc": "Service Plan", "qty": 1, "unit_cents": 2500}
+  ]
+}

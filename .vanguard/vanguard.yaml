@@ -1,0 +1,11 @@
+# vanguard store — copybara orchestration configuration
+version: 1
+discovery:
+  include:
+    - "**/*.md"
+    - "**/*.yaml"
+bindings:
+  copybara-tests:
+    cmd: ["python", "-m", "unittest", "discover", "-s", "tests"]
+    cwd: "target"
+    timeout: "120s"

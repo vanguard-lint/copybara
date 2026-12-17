@@ -1,0 +1,5 @@
+# Copybara fingerprint ledger — managed by `copybara triage`.
+id: fingerprints
+schema: fingerprint-ledger
+schema_version: 1
+fingerprints: []

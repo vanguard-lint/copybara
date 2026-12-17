@@ -1,0 +1,5 @@
+# Copybara build match-rate ledger — managed by `copybara triage`.
+id: builds
+schema: build-metrics
+schema_version: 1
+builds: []

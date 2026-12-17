@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-vanguard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install vanguard CLI
+        run: npm install -g @vanguard-lint/vanguard-spec
+
+      - name: Run Copybara test suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Check vanguard spec structure and freshness
+        run: vanguard check --format json

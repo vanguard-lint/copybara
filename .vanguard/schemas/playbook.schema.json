@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/playbook.schema.json",
+  "title": "Copybara migration mode playbook",
+  "description": "Structure binding for migration mode playbooks under .vanguard/docs/playbooks/.",
+  "type": "object",
+  "x-vanguard": {
+    "format": "markdown",
+    "required_sections": [
+      "Mode",
+      "Oracle",
+      "Primary Risks",
+      "Sequence",
+      "Exit Criteria"
+    ],
+    "max_depth": 3
+  }
+}
