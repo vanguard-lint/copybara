@@ -1,5 +1,13 @@
 #!/usr/bin/env sh
 set -eu
 
+# gitleaks: block secrets and IP addresses from entering history (fail-closed)
+command -v gitleaks >/dev/null 2>&1 || {
+  echo "pre-commit: BLOCKED - gitleaks not installed" >&2
+  echo "  Install: go install github.com/zricethezav/gitleaks/v8@latest" >&2
+  exit 1
+}
+gitleaks protect --staged -c .gitleaks.toml --redact --no-banner
+
 python -m unittest discover -s tests
 vanguard check --format json
