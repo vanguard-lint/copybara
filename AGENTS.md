@@ -7,6 +7,7 @@ Normative design: `.vanguard/docs/design/copybara.md`.
 ## Commands
 
 - Run tests: `python -m unittest discover -s tests -v`
+- Init workspace: `copybara init --dir <workspace> --target <real-repo> --mode A`
 - Compare corpus: `copybara compare --old-cmd "<old>" --new-cmd "<new>" --corpus <dir> --out .copybara/records.jsonl --build <label>`
 - Triage diffs: `copybara triage ingest .copybara/records.jsonl`
 - Inspect status: `copybara triage status`

@@ -1,5 +1,7 @@
 # Transient Copybara runtime artifacts
 .copybara/
+npm/copybara/python/
+*.tgz
 
 # Python build and cache artifacts
 __pycache__/

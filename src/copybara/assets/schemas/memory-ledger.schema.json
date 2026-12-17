@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/memory-ledger.schema.json",
+  "title": "Copybara review memory ledger",
+  "description": "Schema for .vanguard/docs/state/memory.yaml. Append-only record of human review decisions, rejected fixes, and rules promoted into agent guidance.",
+  "type": "object",
+  "required": ["id", "schema", "schema_version", "entries"],
+  "properties": {
+    "id": { "const": "memory" },
+    "schema": { "const": "memory-ledger" },
+    "schema_version": { "const": 1 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "recorded_at",
+          "title",
+          "decision",
+          "reason",
+          "correct_pattern",
+          "fingerprints",
+          "tags"
+        ],
+        "properties": {
+          "entry_id": { "type": "string", "pattern": "^MEM-[0-9]{4,}$" },
+          "recorded_at": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "decision": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 },
+          "correct_pattern": { "type": "string", "minLength": 1 },
+          "fingerprints": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+          },
+          "tags": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "promoted_to": { "type": "string" }
+        }
+      }
+    }
+  }
+}

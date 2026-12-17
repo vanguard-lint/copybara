@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/migration-plan.schema.json",
+  "title": "Copybara migration plan document",
+  "description": "Structure binding for a migration plan under .vanguard/docs/. Enforces the six mandatory sections in order so scope, oracle, checkpoints, success criteria, intentional divergences, and cutover rules are never omitted.",
+  "type": "object",
+  "x-vanguard": {
+    "format": "markdown",
+    "required_sections": [
+      "Scope",
+      "Oracle and Correctness",
+      "Pipeline Checkpoints",
+      "Success Criteria",
+      "Intentional Divergences",
+      "Cutover and Rollback"
+    ],
+    "max_depth": 3
+  }
+}

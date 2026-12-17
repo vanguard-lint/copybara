@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/build-metrics.schema.json",
+  "title": "Copybara build match-rate ledger",
+  "description": "Schema for .vanguard/docs/state/builds.yaml. Records per-build corpus parity rates and explicit scope-change annotations.",
+  "type": "object",
+  "required": ["id", "schema", "schema_version", "builds"],
+  "properties": {
+    "id": { "const": "builds" },
+    "schema": { "const": "build-metrics" },
+    "schema_version": { "const": 1 },
+    "builds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "build",
+          "recorded_at",
+          "total_inputs",
+          "matched_inputs",
+          "match_rate",
+          "diff_records",
+          "new_fingerprints",
+          "reopened_fingerprints"
+        ],
+        "properties": {
+          "build": { "type": "string", "minLength": 1 },
+          "recorded_at": { "type": "string", "minLength": 1 },
+          "total_inputs": { "type": "integer", "minimum": 0 },
+          "matched_inputs": { "type": "integer", "minimum": 0 },
+          "match_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+          "diff_records": { "type": "integer", "minimum": 0 },
+          "new_fingerprints": { "type": "integer", "minimum": 0 },
+          "reopened_fingerprints": { "type": "integer", "minimum": 0 },
+          "scope_note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

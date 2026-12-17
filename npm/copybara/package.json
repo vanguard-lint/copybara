@@ -1,0 +1,24 @@
+{
+  "name": "@vanguard-lint/copybara",
+  "version": "0.1.0",
+  "description": "Verification-first migration harness orchestrated by vanguard-spec",
+  "bin": {
+    "copybara": "bin/copybara.js"
+  },
+  "files": [
+    "README.md",
+    "bin/copybara.js",
+    "python/copybara/**"
+  ],
+  "engines": {
+    "node": ">=14"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vanguard-lint/copybara.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

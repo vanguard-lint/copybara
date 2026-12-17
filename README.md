@@ -34,21 +34,18 @@ Use it for three migration modes: rewriting a service or library across language
 
 ## Install
 
-### Prerequisites
+### npm (recommended)
 
-- Python `>= 3.10` (zero third-party Python dependencies).
-- `vanguard` CLI (`npm install -g @vanguard-lint/vanguard-spec` or `go install github.com/vanguard-lint/vanguard/cmd/vanguard@latest`).
+```sh
+npm install -g @vanguard-lint/copybara @vanguard-lint/vanguard-spec
+```
 
-### From source
+Installs the `copybara` CLI via a thin Node launcher (Node `>= 14`, Python `>= 3.10`, zero third-party Python dependencies).
+
+### From source (Python)
 
 ```sh
 pip install -e .
-```
-
-Or run directly without installing:
-
-```sh
-PYTHONPATH=src python -m copybara --help
 ```
 
 ### Skill for coding agents
@@ -57,9 +54,18 @@ The repository includes an agent skill at [skills/copybara/SKILL.md](skills/copy
 
 ## Quickstart
 
-Four commands drive the full migration loop: `compare` measures, `triage` groups, `dispatch` assigns, and `gate` decides.
+Keep your production repository clean: run Copybara in a **decoupled migration workspace** pointing at your real codebase. Five commands drive the contract: `init` scaffolds, `compare` measures, `triage` groups, `dispatch` assigns, and `gate` decides.
 
-**1. Compare oracle vs target per checkpoint**
+**1. Initialize a decoupled migration workspace**
+
+```sh
+mkdir my-migration && cd my-migration
+copybara init --target ../path-to-real-repo --mode A
+```
+
+`init` scaffolds `.vanguard/` (config pointing at `--target`, lock, all 7 schemas, playbooks, `migration-plan.md`, and empty state ledgers), `templates/worker-prompt.md`, `AGENTS.md`, `adapters/`, and `corpus/` with zero files added to the target repository.
+
+**2. Compare oracle vs target per checkpoint**
 
 ```sh
 copybara compare \
@@ -72,7 +78,7 @@ copybara compare \
 
 Each adapter prints `{"steps":[{"name":"...","pieces":{...}}]}` to stdout. `compare` halts at the first differing stage per input and writes shape-only records to `.copybara/records.jsonl` plus a `.summary.json`.
 
-**2. Triage into vanguard-tracked state ledgers**
+**3. Triage into vanguard-tracked state ledgers**
 
 ```sh
 copybara triage ingest .copybara/records.jsonl
@@ -82,7 +88,7 @@ copybara triage rate
 
 `ingest` updates `.vanguard/docs/state/fingerprints.yaml` and `.vanguard/docs/state/builds.yaml`, reporting only new or reopened fingerprints (exit `2` when new or reopened bug kinds appear; exit `0` otherwise).
 
-**3. Dispatch inner-loop workers and record review memory**
+**4. Dispatch inner-loop workers and record review memory**
 
 ```sh
 copybara dispatch --inner-check "<fast-compare-cmd>"
@@ -96,7 +102,7 @@ copybara memory add \
 
 `dispatch` runs in dry-run mode by default, writing assembled prompts to `.copybara/agent-logs/`. Pass `--execute --runner "claude -p"` (or any stdin-reading agent command) to run workers.
 
-**4. Gate cutover with vanguard**
+**5. Gate cutover with vanguard**
 
 ```sh
 copybara gate --min-rate 1.0
@@ -109,6 +115,7 @@ vanguard check --format json
 
 | Command | Role |
 |---|---|
+| `copybara init` | Scaffold a decoupled migration workspace (`.vanguard/`, schemas, playbooks, templates) pointing at `--target`. |
 | `copybara compare` | Run oracle and target checkpoint adapters; emit shape-only JSONL diffs. |
 | `copybara triage ingest` | Group diffs by fingerprint and append build metrics to `.vanguard/docs/state/`. |
 | `copybara triage status` | List fingerprint counts by status and all active fingerprints. |

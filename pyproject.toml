@@ -16,3 +16,10 @@ copybara = "copybara.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+copybara = [
+  "assets/schemas/*.schema.json",
+  "assets/playbooks/*.md",
+  "assets/templates/*.md",
+]

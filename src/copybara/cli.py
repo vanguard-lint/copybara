@@ -17,6 +17,7 @@ from .dispatch import (
     dispatch_fingerprints,
 )
 from .gate import check_two_way_merge, evaluate_gate
+from .init_workspace import VALID_MODES, init_workspace
 from .memory import (
     DEFAULT_MEMORY_LEDGER,
     add_entry,
@@ -45,6 +46,34 @@ def _build_parser() -> argparse.ArgumentParser:
         "-v", "--version", action="version", version=f"copybara {__version__}"
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    # init
+    p_init = sub.add_parser(
+        "init",
+        help="Scaffold a decoupled Copybara + vanguard migration workspace.",
+    )
+    p_init.add_argument(
+        "--dir", type=Path, default=Path("."), help="Workspace directory to initialize."
+    )
+    p_init.add_argument(
+        "--target",
+        default=None,
+        help="Path to the external target repository (keeps real project clean).",
+    )
+    p_init.add_argument(
+        "--source",
+        default=None,
+        help="Optional path to the external oracle/source repository.",
+    )
+    p_init.add_argument(
+        "--mode",
+        choices=list(VALID_MODES),
+        default="A",
+        help="Migration mode: A (rewrite), B (extract), C (port).",
+    )
+    p_init.add_argument(
+        "--force", action="store_true", help="Overwrite existing scaffold files."
+    )
 
     # compare
     p_cmp = sub.add_parser(
@@ -214,6 +243,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "init":
+            result = init_workspace(
+                workdir=args.dir,
+                target=args.target,
+                source=args.source,
+                mode=args.mode,
+                force=args.force,
+            )
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
         if args.command == "compare":
             summary = compare_corpus(
                 old_cmd=args.old_cmd,
@@ -361,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(res, indent=2, sort_keys=True))
             return 0 if res["passed"] else 2
 
-    except (FileNotFoundError, ValueError, KeyError, RuntimeError) as exc:
+    except (FileNotFoundError, FileExistsError, ValueError, KeyError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
