@@ -14,7 +14,7 @@ This is a decoupled Copybara migration workspace. Real application code lives ou
 
 ## Invariants
 
-- Never edit `.vanguard/vanguard.lock` or run `vanguard observe`; attestation is human-only.
+- Never hand-edit `.vanguard/vanguard.lock`. Never run `vanguard observe` autonomously; obtain explicit human approval before every single invocation and never treat prior approval as standing permission.
 - Never write raw corpus payloads into diff records or prompts.
 - Never weaken test assertions or hardcode corpus outputs to make a verifier pass.
 - Never decide autonomously whether a diff is intentional; escalate to a human reviewer.

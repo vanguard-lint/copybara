@@ -19,7 +19,7 @@ Defines which files under `.vanguard/` and the repository are hand-edited and wh
 - **CLI-only files**: neither humans nor agents may edit these files by hand; all mutations go through the designated command.
 - **Human-only policy**: only a human reviewer may edit `.vanguard/docs/state/autopilot-policy.yaml`; autonomous workers are blocked by `copybara verify-diff`.
 - **Human-only status transitions**: only `actor=human` may run `copybara triage mark` with status `intentional` or `wontfix`; `actor=agent` is rejected by the CLI.
-- **Human-only attestation**: only a human reviewer may run `vanguard observe` to update `.vanguard/vanguard.lock`.
+- **Explicit per-run attestation approval**: never hand-edit `.vanguard/vanguard.lock` and never run `vanguard observe` autonomously. An agent may invoke `vanguard observe <doc-id>` only with explicit human approval for that exact run; it must ask again before every subsequent invocation and never assume prior approval carries over.
 
 ## Store File Matrix
 
@@ -32,7 +32,7 @@ Defines which files under `.vanguard/` and the repository are hand-edited and wh
 | `.vanguard/docs/playbooks/*.md` | Hand-edited | Human or PR-reviewed agent |
 | `.vanguard/docs/community/*.md` | Hand-edited | Human |
 | `.vanguard/docs/state/autopilot-policy.yaml` | Hand-edited | Human only |
-| `.vanguard/vanguard.lock` | CLI only (`vanguard init`, `vanguard observe`) | Human only |
+| `.vanguard/vanguard.lock` | CLI only (`vanguard init`, `vanguard observe`) | Human, or agent with per-run human approval |
 | `.vanguard/docs/state/fingerprints.yaml` | CLI only (`copybara triage`) | CLI |
 | `.vanguard/docs/state/builds.yaml` | CLI only (`copybara triage ingest`) | CLI |
 | `.vanguard/docs/state/memory.yaml` | CLI only (`copybara memory add`) | CLI (human-approved lessons) |

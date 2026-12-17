@@ -22,7 +22,7 @@ Normative design: `.vanguard/docs/design/copybara.md`. File write permissions: `
 
 - Never hand-edit `.vanguard/vanguard.lock`, `.vanguard/docs/state/fingerprints.yaml`, `builds.yaml`, `memory.yaml`, or `autopilot-log.yaml`; use the designated CLI commands only (see `.vanguard/docs/design/permissions.md`).
 - Never edit `.vanguard/docs/state/autopilot-policy.yaml` as an agent; policy changes are human-only.
-- Never run `vanguard observe`; attestation is human-only.
+- Never run `vanguard observe` autonomously. An agent may run `vanguard observe <doc-id>` only after obtaining explicit human approval for that specific invocation; ask again before every run and never treat prior approval as standing permission.
 - Never write raw corpus inputs or adapter outputs into diff records, logs, or prompts; diff records are shape-only.
 - Never weaken, delete, or bypass existing test assertions to turn a check green.
 - Never hardcode corpus outputs or input-specific branches to satisfy a verifier.
