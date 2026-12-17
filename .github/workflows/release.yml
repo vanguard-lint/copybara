@@ -41,6 +41,20 @@ jobs:
           node-version: "22"
           registry-url: https://registry.npmjs.org
 
+      - name: Extract the tag annotation as release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Mirror vanguard-spec release invariant: the release body is the
+          # annotated tag message, never a commit message. Fail closed on
+          # lightweight or empty tags.
+          tag_sha="$(git ls-remote origin "refs/tags/${GITHUB_REF_NAME}" | cut -f1)"
+          curl -sf -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/git/tags/${tag_sha}" \
+            | jq -er '.message' > release_notes.md
+          [ -s release_notes.md ] || { echo "release: no annotation on ${GITHUB_REF_NAME} - refusing to publish" >&2; exit 1; }
+
       - name: Stamp version and pack tarball
         env:
           TAG: ${{ github.ref_name }}
@@ -58,12 +72,33 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
           files: |
             dist/*
+
+      - name: Set the release body from the tag annotation
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id="$(curl -sf -H "Authorization: Bearer ${{ github.token }}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" | jq -er '.id')"
+          jq -n --rawfile body release_notes.md '{body: $body}' \
+            | curl -sf -X PATCH \
+              -H "Authorization: Bearer ${{ github.token }}" \
+              -H "Accept: application/vnd.github+json" \
+              -d @- \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/${release_id}" > /dev/null
 
       - name: Publish @vanguard-lint/copybara to npm
         working-directory: npm/copybara
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --access public
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          if npm view "@vanguard-lint/copybara@${version}" version >/dev/null 2>&1; then
+            echo "@vanguard-lint/copybara@${version} is already published on npm; skipping."
+          else
+            npm publish --access public
+          fi
