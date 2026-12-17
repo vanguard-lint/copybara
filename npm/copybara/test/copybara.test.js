@@ -29,6 +29,8 @@ const { addEntry, formatRules, searchEntries } = require("../lib/memory");
 const { buildWorkerPrompt, dispatchFingerprints } = require("../lib/dispatch");
 const { checkTwoWayMerge, evaluateGate } = require("../lib/gate");
 const { initWorkspace } = require("../lib/init_workspace");
+const { verifyDiff } = require("../lib/verify_diff");
+const { loadAutopilotLog, runAutopilot } = require("../lib/autopilot");
 const { main } = require("../lib/cli");
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -443,5 +445,191 @@ test("end-to-end: CLI runs full loop on examples/invoice-parser", () => {
       ]),
       2
     );
+  });
+});
+
+test("verify-diff: blocks forbidden paths, out-of-scope edits, and weakened assertions", () => {
+  withTempDir((tmp) => {
+    const git = (...args) => {
+      const r = spawnSync("git", args, { cwd: tmp, encoding: "utf8" });
+      assert.equal(r.status, 0, r.stderr);
+    };
+    git("init");
+    git("config", "user.email", "test@example.com");
+    git("config", "user.name", "Test");
+
+    const policyPath = path.join(tmp, "autopilot-policy.yaml");
+    fs.writeFileSync(
+      policyPath,
+      [
+        "id: autopilot-policy",
+        "schema: autopilot-policy",
+        "schema_version: 1",
+        "allow_agent_observe: false",
+        "auto_merge: false",
+        "min_holdout_rate: 1.0",
+        "max_attempts_per_fp: 2",
+        "max_iterations: 5",
+        "max_oscillations: 2",
+        "writable_paths:",
+        '  - "target/"',
+        '  - "tests/"',
+        "forbidden_paths:",
+        '  - "oracle/"',
+        '  - ".vanguard/vanguard.lock"',
+      ].join("\n") + "\n"
+    );
+
+    fs.mkdirSync(path.join(tmp, "target"));
+    fs.mkdirSync(path.join(tmp, "oracle"));
+    fs.mkdirSync(path.join(tmp, "tests"));
+    fs.writeFileSync(path.join(tmp, "target", "a.js"), "module.exports = 1;\n");
+    fs.writeFileSync(path.join(tmp, "oracle", "a.py"), "x = 1\n");
+    fs.writeFileSync(
+      path.join(tmp, "tests", "a.test.js"),
+      "assert.equal(1, 1);\nassert.equal(2, 2);\n"
+    );
+    git("add", ".");
+    git("commit", "-m", "initial");
+
+    // 1. Clean edit inside writable target/ -> pass
+    fs.writeFileSync(path.join(tmp, "target", "a.js"), "module.exports = 2;\n");
+    assert.equal(verifyDiff({ workdir: tmp, policyPath }).passed, true);
+
+    // 2. Weakened test assertion -> blocked
+    fs.writeFileSync(path.join(tmp, "tests", "a.test.js"), "assert.equal(1, 1);\n");
+    const weak = verifyDiff({ workdir: tmp, policyPath });
+    assert.equal(weak.passed, false);
+    assert.equal(weak.assertions.delta, -1);
+
+    // 3. Forbidden oracle edit -> blocked
+    fs.writeFileSync(path.join(tmp, "oracle", "a.py"), "x = 99\n");
+    const forb = verifyDiff({ workdir: tmp, policyPath });
+    assert.equal(forb.passed, false);
+    assert.ok(forb.violations.some((v) => v.includes("forbidden path")));
+  });
+});
+
+test("triage: actor=agent cannot mark intentional or wontfix", () => {
+  withTempDir((tmp) => {
+    const fpPath = path.join(tmp, "fp.yaml");
+    saveFingerprints(
+      {
+        id: "fingerprints",
+        schema: "fingerprint-ledger",
+        schema_version: 1,
+        fingerprints: [
+          {
+            fp: "aaaaaaaaaaaaaaaa",
+            step: "parse",
+            piece: "items",
+            kind: "content_diff",
+            offset: 1,
+            len_delta: 0,
+            status: "open",
+            first_seen_build: "b1",
+            last_seen_build: "b1",
+            total_count: 1,
+            builds: { b1: 1 },
+          },
+        ],
+      },
+      fpPath
+    );
+    assert.throws(() =>
+      markFingerprint("aaaaaaaaaaaaaaaa", "intentional", {
+        fpLedgerPath: fpPath,
+        actor: "agent",
+      })
+    );
+    const humanOk = markFingerprint("aaaaaaaaaaaaaaaa", "intentional", {
+      fpLedgerPath: fpPath,
+      actor: "human",
+    });
+    assert.equal(humanOk.status, "intentional");
+  });
+});
+
+test("autopilot: blocks cheap parity on hidden holdout and trips max_attempts_per_fp", () => {
+  withTempDir((tmp) => {
+    const pubCorpus = path.join(tmp, "public");
+    const holdCorpus = path.join(tmp, "holdout");
+    fs.mkdirSync(pubCorpus);
+    fs.mkdirSync(holdCorpus);
+    fs.writeFileSync(path.join(pubCorpus, "p1.txt"), "PUBLIC_OK");
+    fs.writeFileSync(path.join(holdCorpus, "h1.txt"), "HOLDOUT_SECRET");
+
+    const oldA = path.join(tmp, "old.js");
+    const cheapNewA = path.join(tmp, "cheap_new.js");
+    fs.writeFileSync(
+      oldA,
+      'const fs=require("fs"); const s=fs.readFileSync(process.argv[2],"utf8"); console.log(JSON.stringify({steps:[{name:"s",pieces:{out:s}}]}));\n'
+    );
+    // Cheap-parity target: matches PUBLIC_OK, fails HOLDOUT_SECRET
+    fs.writeFileSync(
+      cheapNewA,
+      'console.log(JSON.stringify({steps:[{name:"s",pieces:{out:"PUBLIC_OK"}}]}));\n'
+    );
+
+    const policyPath = path.join(tmp, "policy.yaml");
+    fs.writeFileSync(
+      policyPath,
+      [
+        "id: autopilot-policy",
+        "schema: autopilot-policy",
+        "schema_version: 1",
+        "allow_agent_observe: true",
+        "auto_merge: false",
+        "min_holdout_rate: 1.0",
+        "max_attempts_per_fp: 1",
+        "max_iterations: 4",
+        "max_oscillations: 2",
+        "writable_paths: []",
+        "forbidden_paths: []",
+      ].join("\n") + "\n"
+    );
+
+    const logPath = path.join(tmp, "autopilot-log.yaml");
+    const blocked = runAutopilot({
+      oldCmd: `"${process.execPath}" "${oldA}"`,
+      newCmd: `"${process.execPath}" "${cheapNewA}"`,
+      publicCorpus: pubCorpus,
+      holdoutCorpus: holdCorpus,
+      policyPath,
+      fpLedgerPath: path.join(tmp, "fp.yaml"),
+      buildLedgerPath: path.join(tmp, "b.yaml"),
+      memoryPath: path.join(tmp, "m.yaml"),
+      autopilotLogPath: logPath,
+      templatePath: path.join(REPO_ROOT, "templates", "worker-prompt.md"),
+      planPath: path.join(REPO_ROOT, ".vanguard", "docs", "design", "migration-plan.md"),
+      rulesPath: path.join(REPO_ROOT, "AGENTS.md"),
+      logDir: path.join(tmp, "agent-logs"),
+      outDir: path.join(tmp, "out"),
+      allowAgentObserveFlag: true,
+    });
+    assert.equal(blocked.status, "BLOCKED_HOLDOUT");
+    assert.equal(loadAutopilotLog(logPath).runs[0].observe_eligible, false);
+
+    // True parity passes both public and holdout -> observe_eligible = true
+    const clean = runAutopilot({
+      oldCmd: `"${process.execPath}" "${oldA}"`,
+      newCmd: `"${process.execPath}" "${oldA}"`,
+      publicCorpus: pubCorpus,
+      holdoutCorpus: holdCorpus,
+      policyPath,
+      fpLedgerPath: path.join(tmp, "fp2.yaml"),
+      buildLedgerPath: path.join(tmp, "b2.yaml"),
+      memoryPath: path.join(tmp, "m2.yaml"),
+      autopilotLogPath: logPath,
+      templatePath: path.join(REPO_ROOT, "templates", "worker-prompt.md"),
+      planPath: path.join(REPO_ROOT, ".vanguard", "docs", "design", "migration-plan.md"),
+      rulesPath: path.join(REPO_ROOT, "AGENTS.md"),
+      logDir: path.join(tmp, "agent-logs"),
+      outDir: path.join(tmp, "out2"),
+      allowAgentObserveFlag: true,
+    });
+    assert.equal(clean.status, "CLEAN_PASS");
+    assert.equal(clean.observe_eligible, true);
+    assert.equal(loadAutopilotLog(logPath).runs.length, 2);
   });
 });

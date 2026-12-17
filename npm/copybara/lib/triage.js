@@ -15,8 +15,10 @@ const VALID_STATUSES = new Set([
   "intentional",
   "wontfix",
   "reopened",
+  "needs_human",
 ]);
-const ACTIVE_STATUSES = new Set(["open", "in_progress", "reopened"]);
+const ACTIVE_STATUSES = new Set(["open", "in_progress", "reopened", "needs_human"]);
+const HUMAN_ONLY_STATUSES = new Set(["intentional", "wontfix"]);
 
 const DEFAULT_FP_LEDGER = path.join(".vanguard", "docs", "state", "fingerprints.yaml");
 const DEFAULT_BUILD_LEDGER = path.join(".vanguard", "docs", "state", "builds.yaml");
@@ -192,7 +194,7 @@ function ingestRecords(
 function markFingerprint(
   fp,
   status,
-  { note = "", fpLedgerPath = DEFAULT_FP_LEDGER } = {}
+  { note = "", fpLedgerPath = DEFAULT_FP_LEDGER, actor = "human" } = {}
 ) {
   if (!VALID_STATUSES.has(status)) {
     throw new Error(
@@ -201,6 +203,11 @@ function markFingerprint(
       )
         .sort()
         .join(", ")}`
+    );
+  }
+  if (actor !== "human" && HUMAN_ONLY_STATUSES.has(status)) {
+    throw new Error(
+      `Status ${JSON.stringify(status)} requires actor "human" (received ${JSON.stringify(actor)})`
     );
   }
   const ledger = loadFingerprints(fpLedgerPath);

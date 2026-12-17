@@ -6,6 +6,7 @@
 
 const path = require("path");
 const { version } = require("../package.json");
+const { DEFAULT_AUTOPILOT_LOG, runAutopilot } = require("./autopilot");
 const { compareCorpus } = require("./compare");
 const {
   DEFAULT_LOG_DIR,
@@ -32,6 +33,7 @@ const {
   reportFingerprint,
   summarizeStatus,
 } = require("./triage");
+const { DEFAULT_POLICY_PATH, verifyDiff } = require("./verify_diff");
 
 const HELP_TEXT = `usage: copybara [-v | --version] [-h | --help] <command> [options]
 
@@ -45,6 +47,8 @@ Commands:
   memory        Record and query human review decisions in memory.yaml
   gate          Evaluate vanguard freshness and cutover readiness
   merge-check   Verify source changes are mirrored in target or exempted
+  verify-diff   Enforce autopilot policy paths and test assertion integrity
+  autopilot     Run policy-guarded autonomous loop with holdout and circuit breakers
 `;
 
 function parseFlags(args, { multi = [], booleans = [] } = {}) {
@@ -200,6 +204,7 @@ function main(argv = process.argv.slice(2)) {
           {
             note: opts.note || "",
             fpLedgerPath: opts["fp-ledger"] || DEFAULT_FP_LEDGER,
+            actor: opts.actor || "human",
           }
         );
         process.stdout.write(JSON.stringify(item, null, 2) + "\n");
@@ -364,6 +369,61 @@ function main(argv = process.argv.slice(2)) {
       });
       process.stdout.write(JSON.stringify(res, null, 2) + "\n");
       return res.passed ? 0 : 2;
+    }
+
+    if (command === "verify-diff") {
+      const { opts } = parseFlags(rest);
+      if (opts.help) {
+        process.stdout.write(
+          "usage: copybara verify-diff [--policy FILE] [--base REF] [--head REF] [--workdir DIR]\n"
+        );
+        return 0;
+      }
+      const res = verifyDiff({
+        workdir: opts.workdir || ".",
+        policyPath: opts.policy || DEFAULT_POLICY_PATH,
+        baseRef: opts.base || "HEAD",
+        headRef: opts.head || null,
+      });
+      process.stdout.write(JSON.stringify(res, null, 2) + "\n");
+      return res.passed ? 0 : 2;
+    }
+
+    if (command === "autopilot") {
+      const { opts } = parseFlags(rest, {
+        booleans: ["execute", "allow-agent-observe", "skip-diff-verify"],
+      });
+      if (opts.help) {
+        process.stdout.write(
+          "usage: copybara autopilot --old-cmd CMD --new-cmd CMD --corpus DIR [--holdout-corpus DIR] [--policy FILE] [--runner CMD] [--execute] [--allow-agent-observe]\n"
+        );
+        return 0;
+      }
+      const res = runAutopilot({
+        oldCmd: requireOpt(opts, "old-cmd"),
+        newCmd: requireOpt(opts, "new-cmd"),
+        publicCorpus: requireOpt(opts, "corpus"),
+        holdoutCorpus: opts["holdout-corpus"] || null,
+        buildPrefix: opts["build-prefix"] || "autopilot",
+        workdir: opts.workdir || ".",
+        policyPath: opts.policy || DEFAULT_POLICY_PATH,
+        fpLedgerPath: opts["fp-ledger"] || DEFAULT_FP_LEDGER,
+        buildLedgerPath: opts["build-ledger"] || DEFAULT_BUILD_LEDGER,
+        memoryPath: opts["memory-ledger"] || DEFAULT_MEMORY_LEDGER,
+        autopilotLogPath: opts["autopilot-log"] || DEFAULT_AUTOPILOT_LOG,
+        templatePath: opts.template || DEFAULT_TEMPLATE,
+        planPath: opts.plan || DEFAULT_PLAN,
+        rulesPath: opts.rules || DEFAULT_RULES,
+        logDir: opts["log-dir"] || DEFAULT_LOG_DIR,
+        runner: opts.runner || "claude -p",
+        innerCheck: opts["inner-check"] || "",
+        execute: Boolean(opts.execute),
+        allowAgentObserveFlag: Boolean(opts["allow-agent-observe"]),
+        skipDiffVerify: Boolean(opts["skip-diff-verify"]),
+        timeoutSec: opts.timeout ? Number(opts.timeout) : 30.0,
+      });
+      process.stdout.write(JSON.stringify(res, null, 2) + "\n");
+      return res.status === "CLEAN_PASS" || res.status === "DISPATCHED" ? 0 : 2;
     }
 
     throw new Error(`Unknown command: ${command}`);

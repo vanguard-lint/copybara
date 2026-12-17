@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/autopilot-log.schema.json",
+  "title": "Copybara autopilot audit log",
+  "description": "Append-only audit trail of autonomous loop iterations, holdout verification outcomes, circuit-breaker triggers, and observe eligibility.",
+  "type": "object",
+  "required": ["id", "schema", "schema_version", "runs"],
+  "properties": {
+    "id": { "const": "autopilot-log" },
+    "schema": { "const": "autopilot-log" },
+    "schema_version": { "const": 1 },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "recorded_at",
+          "iteration",
+          "status",
+          "public_match_rate",
+          "holdout_match_rate",
+          "observe_eligible"
+        ],
+        "properties": {
+          "run_id": { "type": "string", "pattern": "^RUN-[0-9]{4,}$" },
+          "recorded_at": { "type": "string", "minLength": 1 },
+          "iteration": { "type": "integer", "minimum": 1 },
+          "fp": { "type": "string" },
+          "status": {
+            "enum": [
+              "CLEAN_PASS",
+              "DISPATCHED",
+              "BLOCKED_VERIFY_DIFF",
+              "BLOCKED_HOLDOUT",
+              "BLOCKED_OSCILLATION",
+              "NEEDS_HUMAN",
+              "STOPPED_MAX_ITERATIONS"
+            ]
+          },
+          "public_match_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+          "holdout_match_rate": { "type": "number", "minimum": -1, "maximum": 1 },
+          "observe_eligible": { "type": "boolean" },
+          "detail": { "type": "string" }
+        }
+      }
+    }
+  }
+}

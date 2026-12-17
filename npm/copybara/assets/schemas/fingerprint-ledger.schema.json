@@ -48,7 +48,8 @@
               "resolved",
               "intentional",
               "wontfix",
-              "reopened"
+              "reopened",
+              "needs_human"
             ]
           },
           "first_seen_build": { "type": "string", "minLength": 1 },

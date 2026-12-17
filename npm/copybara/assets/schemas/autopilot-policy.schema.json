@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vanguard-lint/copybara/.vanguard/schemas/autopilot-policy.schema.json",
+  "title": "Copybara autopilot policy",
+  "description": "Human-owned policy governing autonomous execution boundaries, writable/forbidden paths, holdout thresholds, and circuit breakers.",
+  "type": "object",
+  "required": [
+    "id",
+    "schema",
+    "schema_version",
+    "allow_agent_observe",
+    "auto_merge",
+    "min_holdout_rate",
+    "max_attempts_per_fp",
+    "max_iterations",
+    "max_oscillations",
+    "writable_paths",
+    "forbidden_paths"
+  ],
+  "properties": {
+    "id": { "const": "autopilot-policy" },
+    "schema": { "const": "autopilot-policy" },
+    "schema_version": { "const": 1 },
+    "allow_agent_observe": { "type": "boolean" },
+    "auto_merge": { "type": "boolean" },
+    "min_holdout_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+    "max_attempts_per_fp": { "type": "integer", "minimum": 1 },
+    "max_iterations": { "type": "integer", "minimum": 1 },
+    "max_oscillations": { "type": "integer", "minimum": 1 },
+    "writable_paths": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "forbidden_paths": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

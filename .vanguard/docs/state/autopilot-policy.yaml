@@ -1,0 +1,19 @@
+# Human-owned autopilot policy — never editable by autonomous workers.
+id: autopilot-policy
+schema: autopilot-policy
+schema_version: 1
+allow_agent_observe: false
+auto_merge: false
+min_holdout_rate: 1.0
+max_attempts_per_fp: 3
+max_iterations: 10
+max_oscillations: 2
+writable_paths:
+  - "npm/copybara/lib/"
+  - "npm/copybara/test/"
+forbidden_paths:
+  - ".vanguard/vanguard.lock"
+  - ".vanguard/docs/state/"
+  - "adapters/"
+  - "corpus/"
+  - "holdout/"

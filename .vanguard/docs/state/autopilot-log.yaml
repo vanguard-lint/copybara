@@ -1,0 +1,5 @@
+# Copybara autopilot audit log — append-only, managed by `copybara autopilot`.
+id: autopilot-log
+schema: autopilot-log
+schema_version: 1
+runs: []
