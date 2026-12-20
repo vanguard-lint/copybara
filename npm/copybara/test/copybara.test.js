@@ -634,3 +634,97 @@ test("autopilot: blocks cheap parity on hidden holdout and trips max_attempts_pe
     assert.equal(loadAutopilotLog(logPath).runs.length, 2);
   });
 });
+
+test("fail-closed: placeholder-only corpus (.gitkeep/README.md) and 0-input build gate are rejected", () => {
+  withTempDir((tmp) => {
+    const corpus = path.join(tmp, "corpus");
+    fs.mkdirSync(corpus);
+    fs.writeFileSync(path.join(corpus, ".gitkeep"), "");
+    fs.writeFileSync(path.join(corpus, "README.md"), "# corpus\n");
+
+    assert.throws(
+      () =>
+        compareCorpus({
+          oldCmd: "echo",
+          newCmd: "echo",
+          corpusDir: corpus,
+          outRecords: path.join(tmp, "rec.jsonl"),
+          build: "b0",
+        }),
+      /contains no files/i
+    );
+
+    const fpPath = path.join(tmp, "fp.yaml");
+    const bPath = path.join(tmp, "builds.yaml");
+    fs.writeFileSync(fpPath, "id: fp\nschema: fingerprint-ledger\nfingerprints: []\n");
+    fs.writeFileSync(
+      bPath,
+      "id: builds\nschema: build-metrics\nbuilds:\n  - build: b0\n    match_rate: 1.0\n    total_inputs: 0\n"
+    );
+    const gate = evaluateGate({
+      workdir: tmp,
+      fpLedgerPath: fpPath,
+      buildLedgerPath: bPath,
+      minRate: 0.99,
+      requireVanguard: false,
+    });
+    assert.equal(gate.passed, false);
+    assert.ok(gate.blockers.some((b) => b.includes("0 corpus inputs")));
+  });
+});
+
+test("hooks install sets core.hooksPath and skill command prints/installs/updates with SHA-256 check", async () => {
+  const { installHooks } = require("../lib/hooks");
+  const { printSkill, installSkill, updateSkill, sha256Hex } = require("../lib/skill");
+  const { spawnSync } = require("child_process");
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "copybara-hooks-skill-"));
+  try {
+    spawnSync("git", ["init"], { cwd: tmp, windowsHide: true });
+    fs.mkdirSync(path.join(tmp, "scripts", "hooks"), { recursive: true });
+    fs.writeFileSync(path.join(tmp, "scripts", "hooks", "pre-push"), "#!/bin/sh\nexit 0\n");
+
+    const hres = installHooks({ workdir: tmp, hooksPath: "scripts/hooks" });
+    assert.equal(hres.ok, true);
+    assert.deepEqual(hres.hooks, ["pre-push"]);
+    const cfg = spawnSync("git", ["config", "--get", "core.hooksPath"], { cwd: tmp, encoding: "utf8", windowsHide: true });
+    assert.equal(cfg.stdout.trim(), "scripts/hooks");
+
+    const printed = printSkill({ cwd: tmp, homeDir: tmp });
+    assert.ok(printed.content.includes("name: copybara"));
+
+    const inst = await installSkill({ cwd: tmp, agents: "agents" });
+    assert.equal(inst.ok, true);
+    assert.equal(fs.existsSync(path.join(tmp, ".agents", "skills", "copybara", "SKILL.md")), true);
+
+    const updatedMd = "---\nname: copybara\n---\n# Updated\n";
+    const mockFetch = async (url) => {
+      if (url.endsWith("bad.json")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => null },
+          text: async () => JSON.stringify({ skills: [{ name: "copybara", url: "https://ex/s.md", digest: "sha256:0000" }] }),
+        };
+      }
+      if (url.endsWith("index.json")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => '"e1"' },
+          text: async () => JSON.stringify({ skills: [{ name: "copybara", type: "skill-md", url: "https://ex/s.md", digest: `sha256:${sha256Hex(updatedMd)}` }] }),
+        };
+      }
+      return { ok: true, status: 200, headers: { get: () => null }, text: async () => updatedMd };
+    };
+
+    await assert.rejects(
+      () => updateSkill({ cwd: tmp, agents: "agents", indexUrl: "https://ex/bad.json", fetchImpl: mockFetch }),
+      /Digest mismatch/i
+    );
+    const upd = await updateSkill({ cwd: tmp, agents: "agents", indexUrl: "https://ex/index.json", fetchImpl: mockFetch });
+    assert.equal(upd.updated, true);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

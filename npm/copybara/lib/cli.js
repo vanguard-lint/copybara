@@ -16,7 +16,9 @@ const {
   dispatchFingerprints,
 } = require("./dispatch");
 const { checkTwoWayMerge, evaluateGate } = require("./gate");
+const { installHooks } = require("./hooks");
 const { initWorkspace } = require("./init_workspace");
+const { printSkill, installSkill, updateSkill } = require("./skill");
 const {
   DEFAULT_MEMORY_LEDGER,
   addEntry,
@@ -49,6 +51,12 @@ Commands:
   merge-check   Verify source changes are mirrored in target or exempted
   verify-diff   Enforce autopilot policy paths and test assertion integrity
   autopilot     Run policy-guarded autonomous loop with holdout and circuit breakers
+  hooks         Install versioned repository hooks via git config core.hooksPath
+  skill         Print, install, or update the bundled/remote copybara agent skill
+
+For AI agents:
+  copybara skill           Print full SKILL.md workflow and guardrails
+  copybara skill install   Install into .agents/skills/ (--global for user scope)
 `;
 
 function parseFlags(args, { multi = [], booleans = [] } = {}) {
@@ -424,6 +432,61 @@ function main(argv = process.argv.slice(2)) {
       });
       process.stdout.write(JSON.stringify(res, null, 2) + "\n");
       return res.status === "CLEAN_PASS" || res.status === "DISPATCHED" ? 0 : 2;
+    }
+
+    if (command === "hooks") {
+      const sub = rest[0];
+      if (!sub || sub === "-h" || sub === "--help") {
+        process.stdout.write("usage: copybara hooks install [--dir DIR] [--path .githooks]\n");
+        return 0;
+      }
+      if (sub !== "install") {
+        throw new Error(`Unknown hooks subcommand: ${sub} (expected: install)`);
+      }
+      const { opts } = parseFlags(rest.slice(1));
+      const res = installHooks({
+        workdir: opts.dir || ".",
+        hooksPath: opts.path || ".githooks",
+      });
+      process.stdout.write(JSON.stringify(res, null, 2) + "\n");
+      return 0;
+    }
+
+    if (command === "skill") {
+      const sub = rest[0];
+      if (sub === "-h" || sub === "--help" || sub === "help") {
+        process.stdout.write(
+          "usage: copybara skill [show | install [--global] [--agents auto|all|agents|claude|gemini] | update [--global] [--index URL]]\n"
+        );
+        return 0;
+      }
+      if (!sub || sub === "show" || sub.startsWith("-")) {
+        const res = printSkill();
+        process.stdout.write(res.content);
+        return 0;
+      }
+      if (sub === "install") {
+        const { opts } = parseFlags(rest.slice(1), { booleans: ["global"] });
+        return installSkill({
+          globalScope: Boolean(opts.global),
+          agents: opts.agents || "auto",
+        }).then((res) => {
+          process.stdout.write(JSON.stringify(res, null, 2) + "\n");
+          return 0;
+        });
+      }
+      if (sub === "update") {
+        const { opts } = parseFlags(rest.slice(1), { booleans: ["global"] });
+        return updateSkill({
+          globalScope: Boolean(opts.global),
+          agents: opts.agents || "auto",
+          indexUrl: opts.index,
+        }).then((res) => {
+          process.stdout.write(JSON.stringify(res, null, 2) + "\n");
+          return 0;
+        });
+      }
+      throw new Error(`Unknown skill subcommand: ${sub} (expected: show, install, update)`);
     }
 
     throw new Error(`Unknown command: ${command}`);

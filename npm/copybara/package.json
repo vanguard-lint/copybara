@@ -1,6 +1,6 @@
 {
   "name": "@vanguard-lint/copybara",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Verification-first migration harness orchestrated by vanguard-spec",
   "bin": {
     "copybara": "bin/copybara.js"
@@ -8,11 +8,13 @@
   "files": [
     "README.md",
     "bin/copybara.js",
+    "bundled/**",
     "lib/**",
     "assets/**"
   ],
   "scripts": {
-    "test": "node --test test/copybara.test.js"
+    "test": "node --test test/copybara.test.js",
+    "sync-skills": "node scripts/sync-bundled.js"
   },
   "engines": {
     "node": ">=18"

@@ -7,4 +7,11 @@
 
 const { main } = require("../lib/cli");
 
-process.exitCode = main(process.argv.slice(2));
+Promise.resolve(main(process.argv.slice(2)))
+  .then((code) => {
+    process.exitCode = typeof code === "number" ? code : 0;
+  })
+  .catch((err) => {
+    process.stderr.write(`error: ${err.message}\n`);
+    process.exitCode = 1;
+  });

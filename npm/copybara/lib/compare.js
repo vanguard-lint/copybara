@@ -210,10 +210,12 @@ function runAdapter(cmd, inputPath, timeoutSec = 30.0) {
 function walkFiles(dir) {
   const results = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...walkFiles(full));
     } else if (entry.isFile()) {
+      if (entry.name.toLowerCase() === "readme.md") continue;
       results.push(full);
     }
   }

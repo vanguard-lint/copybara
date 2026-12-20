@@ -109,7 +109,11 @@ function evaluateGate({
   if (builds.length === 0) {
     blockers.push("no build parity measurement recorded in builds.yaml");
   } else {
-    latestRate = Number(builds[builds.length - 1].match_rate);
+    const latestBuild = builds[builds.length - 1];
+    latestRate = Number(latestBuild.match_rate);
+    if (latestBuild.total_inputs !== undefined && Number(latestBuild.total_inputs) <= 0) {
+      blockers.push("latest build evaluated 0 corpus inputs (fail-closed)");
+    }
     if (latestRate < minRate) {
       blockers.push(
         `latest build match_rate ${latestRate.toFixed(4)} is below required min_rate ${minRate.toFixed(4)}`

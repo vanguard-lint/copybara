@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "repository": "https://github.com/vanguard-lint/copybara",
+  "migratedTo": null,
+  "skills": [
+    {
+      "name": "copybara",
+      "type": "skill-md",
+      "description": "Verification-first migration harness orchestrated by vanguard-spec (compare, triage, dispatch, memory, gate, autopilot).",
+      "url": "https://raw.githubusercontent.com/vanguard-lint/copybara/main/skills/copybara/SKILL.md",
+      "digest": "sha256:3638a327240939ddea6d7358181defa519661446d361a97410343caa789b8209"
+    }
+  ]
+}
