@@ -146,12 +146,18 @@ function main(argv = process.argv.slice(2)) {
       const { opts } = parseFlags(rest);
       if (opts.help) {
         process.stdout.write(
-          "usage: copybara compare --old-cmd CMD --new-cmd CMD --corpus DIR --build LABEL [--out FILE] [--timeout SEC]\n"
+          "usage: copybara compare (--old-cmd CMD | --golden DIR) --new-cmd CMD --corpus DIR --build LABEL [--out FILE] [--timeout SEC]\n"
         );
         return 0;
       }
+      const oldCmd = opts["old-cmd"] || null;
+      const goldenDir = opts.golden || null;
+      if (Boolean(oldCmd) === Boolean(goldenDir)) {
+        throw new Error("Provide exactly one of --old-cmd or --golden");
+      }
       const summary = compareCorpus({
-        oldCmd: requireOpt(opts, "old-cmd"),
+        oldCmd,
+        goldenDir,
         newCmd: requireOpt(opts, "new-cmd"),
         corpusDir: requireOpt(opts, "corpus"),
         outRecords: opts.out || path.join(".copybara", "records.jsonl"),

@@ -1,6 +1,6 @@
 {
   "name": "@vanguard-lint/copybara",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Verification-first migration harness orchestrated by vanguard-spec",
   "bin": {
     "copybara": "bin/copybara.js"

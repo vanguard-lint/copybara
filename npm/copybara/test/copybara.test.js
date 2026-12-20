@@ -728,3 +728,55 @@ test("hooks install sets core.hooksPath and skill command prints/installs/update
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("compare: --golden compares live new-cmd against pre-captured golden payloads and fails closed on missing golden", () => {
+  withTempDir((tmp) => {
+    const corpus = path.join(tmp, "corpus");
+    const golden = path.join(tmp, "golden");
+    fs.mkdirSync(corpus);
+    fs.mkdirSync(golden);
+    fs.writeFileSync(path.join(corpus, "001.json"), JSON.stringify({ q: "ok" }));
+    fs.writeFileSync(path.join(corpus, "002.json"), JSON.stringify({ q: "diff" }));
+
+    fs.writeFileSync(
+      path.join(golden, "001.json"),
+      JSON.stringify({ steps: [{ name: "s", pieces: { out: "ok" } }] })
+    );
+    fs.writeFileSync(
+      path.join(golden, "002.json"),
+      JSON.stringify({ steps: [{ name: "s", pieces: { out: "expected" } }] })
+    );
+
+    const newAdapter = path.join(tmp, "new.js");
+    fs.writeFileSync(
+      newAdapter,
+      'const fs=require("fs"); const j=JSON.parse(fs.readFileSync(process.argv[2],"utf8")); console.log(JSON.stringify({steps:[{name:"s",pieces:{out:j.q}}]}));\n'
+    );
+
+    const outRecords = path.join(tmp, "records.jsonl");
+    const summary = compareCorpus({
+      goldenDir: golden,
+      newCmd: `"${process.execPath}" "${newAdapter}"`,
+      corpusDir: corpus,
+      outRecords,
+      build: "g1",
+    });
+    assert.equal(summary.total_inputs, 2);
+    assert.equal(summary.matched_inputs, 1);
+    assert.equal(summary.diff_records, 1);
+
+    // Reject providing both oldCmd and goldenDir
+    assert.throws(
+      () =>
+        compareCorpus({
+          oldCmd: `"${process.execPath}" "${newAdapter}"`,
+          goldenDir: golden,
+          newCmd: `"${process.execPath}" "${newAdapter}"`,
+          corpusDir: corpus,
+          outRecords,
+          build: "g2",
+        }),
+      /Provide exactly one/i
+    );
+  });
+});

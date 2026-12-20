@@ -235,14 +235,38 @@ function sortKeys(obj) {
   return sorted;
 }
 
+function loadGolden(goldenDir, corpusRoot, inputPath) {
+  const rel = path.relative(corpusRoot, inputPath);
+  let goldenPath = path.join(goldenDir, rel);
+  if (!fs.existsSync(goldenPath) && fs.existsSync(`${goldenPath}.json`)) {
+    goldenPath = `${goldenPath}.json`;
+  }
+  if (!fs.existsSync(goldenPath) || !fs.statSync(goldenPath).isFile()) {
+    return [null, 1];
+  }
+  try {
+    const raw = fs.readFileSync(goldenPath, "utf8");
+    return [parseCheckpointPayload(raw), 0];
+  } catch (_) {
+    return [null, INVALID_JSON_DELTA];
+  }
+}
+
 function compareCorpus({
-  oldCmd,
+  oldCmd = null,
+  goldenDir = null,
   newCmd,
   corpusDir,
   outRecords,
   build,
   timeoutSec = 30.0,
 }) {
+  if (Boolean(oldCmd) === Boolean(goldenDir)) {
+    throw new Error("Provide exactly one of --old-cmd or --golden");
+  }
+  if (goldenDir && (!fs.existsSync(goldenDir) || !fs.statSync(goldenDir).isDirectory())) {
+    throw new Error(`Golden directory not found: ${goldenDir}`);
+  }
   if (!fs.existsSync(corpusDir) || !fs.statSync(corpusDir).isDirectory()) {
     throw new Error(`Corpus directory not found: ${corpusDir}`);
   }
@@ -256,7 +280,9 @@ function compareCorpus({
 
   for (const inputPath of files) {
     const inputId = hashInputId(inputPath, corpusDir);
-    const [oldSteps, oldErr] = runAdapter(oldCmd, inputPath, timeoutSec);
+    const [oldSteps, oldErr] = goldenDir
+      ? loadGolden(goldenDir, corpusDir, inputPath)
+      : runAdapter(oldCmd, inputPath, timeoutSec);
     if (oldSteps === null) {
       records.push({
         build,

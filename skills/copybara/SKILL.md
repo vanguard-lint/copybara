@@ -39,6 +39,7 @@ Copybara separates deterministic verification from agent judgment. Source code a
 ```sh
 copybara init --target ../real-repo --mode A
 copybara compare --old-cmd "<old>" --new-cmd "<new>" --corpus <dir> --build b1
+copybara compare --golden <captured-dir> --new-cmd "<new>" --corpus <dir> --build b1
 copybara triage ingest .copybara/records.jsonl
 copybara triage status
 copybara dispatch --inner-check "<fast-cmd>"

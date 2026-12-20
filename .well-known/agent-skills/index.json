@@ -8,7 +8,7 @@
       "type": "skill-md",
       "description": "Verification-first migration harness orchestrated by vanguard-spec (compare, triage, dispatch, memory, gate, autopilot).",
       "url": "https://raw.githubusercontent.com/vanguard-lint/copybara/main/skills/copybara/SKILL.md",
-      "digest": "sha256:3638a327240939ddea6d7358181defa519661446d361a97410343caa789b8209"
+      "digest": "sha256:a1b1e9d7e26685795468a52206d2b70c040d160fea5d9c6987c645b8e672b9b8"
     }
   ]
 }
