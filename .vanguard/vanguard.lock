@@ -20,16 +20,16 @@
       "content_hash": "sha256:5aefcb1c8e9ca87f4ce7a65d976fa84e728f364b203ceca523cb285b9a17caf8"
     },
     "compare": {
-      "anchor": "337f94756de2af81a8d29cd41c3a8abaef98e966",
-      "observed_at": "2026-12-20T03:54:56Z",
-      "scope_tree_hash": "sha256v2:7eff53f7ac203d32a9e7cadf1194845a74034804b513e9f27fc82ae1f9d3185e",
+      "anchor": "2da51e560049a39b72d19a4c4e6001487f8ab0d8",
+      "observed_at": "2026-12-20T16:41:45Z",
+      "scope_tree_hash": "sha256v2:b92ac45be590d5fbfad4bbc9c2434c3e00e434dc8f4b2bf31ba5aa8475dd7f59",
       "scope_file_count": 1,
       "content_hash": "sha256:151ef10f3df2027bc2c24dca5633231b4f1d3c4b803e738d27a7753a4c0885bd"
     },
     "copybara": {
-      "anchor": "337f94756de2af81a8d29cd41c3a8abaef98e966",
-      "observed_at": "2026-12-20T03:54:56Z",
-      "scope_tree_hash": "sha256v2:692654bbd520aeb3bc9e9d6f00e0a5a58205705fcaeb8734b671db9dc5a250f4",
+      "anchor": "2da51e560049a39b72d19a4c4e6001487f8ab0d8",
+      "observed_at": "2026-12-20T16:41:45Z",
+      "scope_tree_hash": "sha256v2:258e6157d4651737b9982dc848b31f9a12a72e72970c3529116a8b48e1f3b415",
       "scope_file_count": 13,
       "content_hash": "sha256:ccbed7eafc03ac84d2bca0363c9f3aa93609556cc93990be9b892e2c4f6c1590"
     },
@@ -77,23 +77,23 @@
       "content_hash": "sha256:bfec9d2555ba8a79975f18294bbfba042fd6081b931a07cbf23316c4513a9b95"
     },
     "mode-a-rewrite": {
-      "anchor": "337f94756de2af81a8d29cd41c3a8abaef98e966",
-      "observed_at": "2026-12-20T03:54:56Z",
-      "scope_tree_hash": "sha256v2:90ced44dadf17a8fe241c0e13698ef1632b1cee0498eac14ed32d23630595f58",
+      "anchor": "2da51e560049a39b72d19a4c4e6001487f8ab0d8",
+      "observed_at": "2026-12-20T16:41:45Z",
+      "scope_tree_hash": "sha256v2:b5e7f3da2a028a98d77c0efca49d773963f05a23a55d5f75ce76a3c82792f544",
       "scope_file_count": 2,
       "content_hash": "sha256:534fde43d5290809aaa390f4baa14b94076ed99eef753c6049a6275ec3c6b48a"
     },
     "mode-b-extract": {
-      "anchor": "337f94756de2af81a8d29cd41c3a8abaef98e966",
-      "observed_at": "2026-12-20T03:54:57Z",
-      "scope_tree_hash": "sha256v2:90ced44dadf17a8fe241c0e13698ef1632b1cee0498eac14ed32d23630595f58",
+      "anchor": "2da51e560049a39b72d19a4c4e6001487f8ab0d8",
+      "observed_at": "2026-12-20T16:41:45Z",
+      "scope_tree_hash": "sha256v2:b5e7f3da2a028a98d77c0efca49d773963f05a23a55d5f75ce76a3c82792f544",
       "scope_file_count": 2,
       "content_hash": "sha256:de72b72c1d9cfc08aa5f52a8d2a6409929493e80e7f743b2536dbf67ab98b333"
     },
     "mode-c-port": {
-      "anchor": "337f94756de2af81a8d29cd41c3a8abaef98e966",
-      "observed_at": "2026-12-20T03:54:57Z",
-      "scope_tree_hash": "sha256v2:90ced44dadf17a8fe241c0e13698ef1632b1cee0498eac14ed32d23630595f58",
+      "anchor": "2da51e560049a39b72d19a4c4e6001487f8ab0d8",
+      "observed_at": "2026-12-20T16:41:46Z",
+      "scope_tree_hash": "sha256v2:b5e7f3da2a028a98d77c0efca49d773963f05a23a55d5f75ce76a3c82792f544",
       "scope_file_count": 2,
       "content_hash": "sha256:b7b699164577722b8121ea861be36dc0fabc3a13d8f0271568ffaf65af0ed839"
     },
